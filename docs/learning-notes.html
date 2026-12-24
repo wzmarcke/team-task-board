@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>团队任务板 · 学习汇总</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #637083;
+      --line: #dfe5ee;
+      --navy: #101a2d;
+      --navy-soft: #1c2941;
+      --teal: #087f75;
+      --teal-soft: #e6f5f2;
+      --amber: #a15c07;
+      --amber-soft: #fff3dc;
+      --red: #a13b3b;
+      --red-soft: #fff0f0;
+      --code: #111827;
+      --shadow: 0 12px 34px rgba(23, 32, 51, .08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+      line-height: 1.75;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+
+    .shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      color: #dbe5f3;
+      background:
+        radial-gradient(circle at 12% 4%, rgba(20, 184, 166, .22), transparent 26%),
+        linear-gradient(180deg, #101a2d 0%, #111d31 100%);
+      padding: 26px 18px 30px;
+    }
+
+    .brand { padding: 0 10px 22px; border-bottom: 1px solid rgba(255,255,255,.11); }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 12px;
+      display: grid; place-items: center;
+      color: #062b28; font-weight: 900; font-size: 18px;
+      background: linear-gradient(135deg, #77e1d4, #37bfb1);
+      margin-bottom: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; color: #fff; letter-spacing: .02em; }
+    .brand p { margin: 4px 0 0; color: #93a4bb; font-size: 13px; }
+
+    .nav-title { margin: 20px 10px 8px; color: #71839d; font-size: 11px; letter-spacing: .16em; font-weight: 800; }
+    .sidebar nav a {
+      display: flex; gap: 10px; align-items: center;
+      padding: 9px 11px; margin: 3px 0;
+      color: #b8c6da; border-radius: 9px; font-size: 14px;
+      transition: background .18s, color .18s;
+    }
+    .sidebar nav a::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: #536782; flex: 0 0 auto;
+    }
+    .sidebar nav a:hover, .sidebar nav a.active { color: #fff; background: rgba(255,255,255,.08); }
+    .sidebar nav a.active::before { background: #5eead4; box-shadow: 0 0 0 4px rgba(94,234,212,.12); }
+
+    .side-note {
+      margin: 24px 8px 0; padding: 13px 14px;
+      background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px; color: #9fb0c7; font-size: 12px;
+    }
+    .side-note strong { display: block; color: #dce8f8; margin-bottom: 3px; }
+
+    main { min-width: 0; padding: 34px clamp(20px, 4vw, 58px) 80px; }
+    .hero {
+      position: relative; overflow: hidden;
+      padding: clamp(26px, 4vw, 46px);
+      background: linear-gradient(135deg, #ffffff 0%, #eefafa 100%);
+      border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow);
+      margin-bottom: 26px;
+    }
+    .hero::after {
+      content: "</>";
+      position: absolute; right: 32px; bottom: -22px;
+      font: 800 110px/1 Consolas, monospace; color: rgba(8,127,117,.065);
+      pointer-events: none;
+    }
+    .eyebrow { color: var(--teal); font-size: 13px; font-weight: 800; letter-spacing: .12em; }
+    .hero h2 { margin: 8px 0 10px; font-size: clamp(28px, 4vw, 42px); line-height: 1.25; letter-spacing: -.02em; }
+    .hero p { max-width: 780px; color: var(--muted); margin: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: #edf1f6; color: #4c5c70;
+    }
+    .pill.done { color: #05655d; background: var(--teal-soft); }
+    .pill.next { color: var(--amber); background: var(--amber-soft); }
+    .pill.todo { color: #5b687a; background: #eef1f6; }
+    .pill.warn { color: var(--red); background: var(--red-soft); }
+
+    .hero-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; position: relative; z-index: 2; }
+    .btn {
+      border: 1px solid #cfd8e4; background: #fff; color: #344158;
+      padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 700;
+    }
+    .btn:hover { border-color: #83bdb6; color: var(--teal); }
+    .btn.primary { border-color: var(--teal); color: #fff; background: var(--teal); }
+
+    section { scroll-margin-top: 24px; margin: 34px 0; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section-head h3 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+    .section-head span { color: var(--muted); font-size: 13px; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 22px; box-shadow: 0 5px 18px rgba(23,32,51,.045);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card h4 { margin: 0 0 7px; font-size: 16px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card p + p { margin-top: 8px; }
+
+    .callout {
+      margin-top: 16px; padding: 14px 16px; border-left: 4px solid var(--teal);
+      background: var(--teal-soft); border-radius: 0 10px 10px 0; color: #18544f; font-size: 14px;
+    }
+    .callout.warn { border-left-color: #d28a24; background: var(--amber-soft); color: #744508; }
+
+    .status-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .status-table th, .status-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .status-table th { background: #f7f9fc; color: #526074; font-size: 12px; letter-spacing: .04em; }
+    .status-table tr:last-child td { border-bottom: 0; }
+
+    .flow {
+      display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap;
+      padding: 18px; background: #f8fafc; border: 1px dashed #ccd6e3; border-radius: 14px;
+    }
+    .flow-node {
+      flex: 1 1 135px; min-width: 130px; padding: 13px 12px; text-align: center;
+      background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    }
+    .flow-node strong { display: block; font-size: 14px; }
+    .flow-node small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .flow-node.current { border-color: #69bfb4; box-shadow: 0 0 0 3px rgba(8,127,117,.07); }
+    .flow-node.planned { opacity: .72; }
+    .arrow { align-self: center; color: #8a99ac; font-weight: 900; }
+
+    .lesson {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px;
+      margin: 12px 0; overflow: hidden;
+    }
+    .lesson > summary {
+      list-style: none; cursor: pointer; padding: 16px 18px;
+      display: flex; align-items: center; gap: 12px; font-weight: 800;
+      background: linear-gradient(90deg, #fff, #fafcff);
+    }
+    .lesson > summary::-webkit-details-marker { display: none; }
+    .lesson > summary::before {
+      content: "+"; display: grid; place-items: center; flex: 0 0 auto;
+      width: 25px; height: 25px; border-radius: 8px; color: var(--teal);
+      background: var(--teal-soft); font-weight: 900;
+    }
+    .lesson[open] > summary::before { content: "−"; }
+    .lesson[open] > summary { border-bottom: 1px solid var(--line); }
+    .lesson-id { color: #8996a8; font: 700 12px/1 Consolas, monospace; }
+    .lesson-body { padding: 18px; }
+    .lesson-body > :first-child { margin-top: 0; }
+    .lesson-body > :last-child { margin-bottom: 0; }
+    .lesson-body p, .lesson-body li { font-size: 14px; color: #445168; }
+    .lesson-body ul { margin: 8px 0 14px; padding-left: 22px; }
+    .lesson-body strong { color: var(--ink); }
+
+    .code-wrap { position: relative; margin: 12px 0; }
+    pre {
+      margin: 0; padding: 17px 18px; overflow-x: auto;
+      color: #e5edf8; background: var(--code); border-radius: 12px;
+      font: 13px/1.68 Consolas, "Cascadia Code", "Courier New", monospace;
+      tab-size: 4;
+    }
+    code { font-family: Consolas, "Cascadia Code", "Courier New", monospace; }
+    p code, li code, td code { background: #edf2f8; color: #29415f; padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px; z-index: 2;
+      border: 1px solid rgba(255,255,255,.14); color: #b8c5d8; background: rgba(255,255,255,.07);
+      border-radius: 7px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; background: rgba(255,255,255,.14); }
+    .output {
+      margin: 10px 0 14px; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid #dfe5ee; background: #f7f9fc; color: #354257;
+      white-space: pre-wrap; font: 12.5px/1.65 Consolas, "Microsoft YaHei", monospace;
+    }
+    .output::before { content: "预期输出"; display: block; margin-bottom: 5px; color: #7b899c; font: 700 11px/1.2 "Microsoft YaHei", sans-serif; }
+    .output.inline::before { content: "预期结果"; }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 10px; }
+    .tag { padding: 2px 8px; border-radius: 6px; color: #4c5e76; background: #edf2f8; font-size: 11px; font-weight: 700; }
+
+    .api-row { display: grid; grid-template-columns: 90px minmax(170px, .8fr) minmax(0, 1.4fr); gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); align-items: start; }
+    .api-row:last-child { border-bottom: 0; }
+    .method { display: inline-block; width: fit-content; padding: 2px 8px; border-radius: 6px; font: 800 12px/1.5 Consolas, monospace; }
+    .method.get { color: #075d57; background: #dff5f1; }
+    .method.post { color: #7d4700; background: #ffedcc; }
+
+    .next-list { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+    .next-list li { position: relative; padding: 11px 12px 11px 46px; border-bottom: 1px solid var(--line); color: #425168; }
+    .next-list li:last-child { border-bottom: 0; }
+    .next-list li::before {
+      counter-increment: step; content: counter(step);
+      position: absolute; left: 10px; top: 12px;
+      width: 24px; height: 24px; display: grid; place-items: center;
+      border-radius: 8px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800;
+    }
+
+    .prompt-box {
+      margin-top: 12px; padding: 16px; border-radius: 12px;
+      background: #111827; color: #dce7f6; white-space: pre-wrap;
+      font: 13px/1.75 "Microsoft YaHei", sans-serif;
+    }
+    .footer { margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--line); color: #7a8799; font-size: 12px; }
+    .muted { color: var(--muted); }
+    .mt-16 { margin-top: 16px; }
+    .hidden-by-filter { display: none !important; }
+
+    @media (max-width: 960px) {
+      .shell { display: block; }
+      .sidebar { position: static; height: auto; padding: 16px; }
+      .brand { display: flex; align-items: center; gap: 12px; padding-bottom: 13px; }
+      .brand-mark { margin: 0; }
+      .side-note { display: none; }
+      .sidebar nav { display: flex; overflow-x: auto; gap: 4px; padding-top: 8px; }
+      .sidebar nav a { white-space: nowrap; }
+      .nav-title { display: none; }
+      main { padding-top: 22px; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .arrow { display: none; }
+      .flow-node { flex-basis: 44%; }
+      .api-row { grid-template-columns: 76px 1fr; }
+      .api-row > :last-child { grid-column: 1 / -1; }
+      .hero::after { display: none; }
+    }
+    @media print {
+      .sidebar, .hero-tools, .copy-btn { display: none !important; }
+      .shell { display: block; }
+      main { padding: 0; }
+      .lesson { break-inside: avoid; }
+      details { display: block; }
+      details > .lesson-body { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">TB</div>
+        <div>
+          <h1>团队任务板</h1>
+          <p>Java 服务端带练档案</p>
+        </div>
+      </div>
+      <div class="nav-title">学习目录</div>
+      <nav id="toc">
+        <a href="#overview">项目总览</a>
+        <a href="#progress">当前进度</a>
+        <a href="#concepts">概念地图</a>
+        <a href="#environment">环境与 Git</a>
+        <a href="#java">Java 基础</a>
+        <a href="#spring">Spring Boot 接口</a>
+        <a href="#api">接口说明与测试</a>
+        <a href="#roadmap">后续路线</a>
+        <a href="#handoff">接续提示</a>
+      </nav>
+      <div class="side-note">
+        <strong>这份文件会持续增长</strong>
+        后续每学一个新主题，就在对应章节追加一个 lesson 卡片。详细模板写在 HTML 文件末尾的注释里。
+      </div>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <div class="eyebrow">LEARNING ARCHIVE · TEAM TASK BOARD</div>
+        <h2>从第一段 Java，到第一个 HTTP 接口</h2>
+        <p>这里汇总了目前已经完成的全部教学代码、核心概念和运行方式。项目主线是用 Java + Spring Boot 做服务端，随后接入 MySQL、Redis、WebSocket、Nginx、Docker，并把完整过程保存在 Git 中。</p>
+        <div class="chips">
+          <span class="pill done">Java 基础已入门</span>
+          <span class="pill done">Spring Boot 已启动</span>
+          <span class="pill done">GET / POST 已跑通</span>
+          <span class="pill next">下一步：MySQL 持久化</span>
+        </div>
+        <div class="hero-tools">
+          <button class="btn primary" id="openAll" type="button">展开全部课程</button>
+          <button class="btn" id="closeAll" type="button">收起全部课程</button>
+          <button class="btn" id="printPage" type="button">打印 / 导出 PDF</button>
+        </div>
+      </header>
+
+      <section id="overview">
+        <div class="section-head"><h3>项目总览</h3><span>我们要做成什么</span></div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>目标产物</h4>
+            <p>一个团队任务管理后端：用户注册登录后，可以创建项目和任务、修改状态、筛选统计；任务变化会通过 WebSocket 推送；统计使用 Redis 缓存；最终由 Nginx 转发，并用 Docker Compose 部署。</p>
+          </div>
+          <div class="card">
+            <h4>当前定位</h4>
+            <p>主攻业务后端实习所需的 Java 服务端能力。当前已经从语法和接口入门，下一阶段开始把内存中的演示数据变成真正落库的数据，暂不追求微服务或复杂前端。</p>
+          </div>
+        </div>
+        <div class="callout"><strong>主线：</strong>客户端 → Nginx → Spring Boot → MySQL / Redis / WebSocket；Linux、Docker 负责运行，Git 记录整个过程。当前只实现了“客户端 → Spring Boot”这一段。</div>
+        <div class="flow mt-16" aria-label="项目架构流程">
+          <div class="flow-node current"><strong>客户端</strong><small>浏览器 / PowerShell<br>已用于访问接口</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-node planned"><strong>Nginx</strong><small>反向代理与负载均衡<br>后续阶段</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-node current"><strong>Spring Boot</strong><small>Tomcat :8080<br>当前核心</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-node planned"><strong>MySQL / Redis</strong><small>正式数据 / 缓存<br>下一步接入</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-node planned"><strong>Docker</strong><small>应用与依赖运行<br>后续阶段</small></div>
+        </div>
+      </section>
+
+      <section id="progress">
+        <div class="section-head"><h3>当前进度</h3><span>只记录真实完成的内容</span></div>
+        <table class="status-table">
+          <thead><tr><th>里程碑</th><th>状态</th><th>已经完成或下一步要做的事</th></tr></thead>
+          <tbody>
+            <tr><td>M0 环境检查</td><td><span class="pill done">已通过</span></td><td>安装 JDK 21 与 Git；Maven 使用项目自带 Wrapper。</td></tr>
+            <tr><td>M1 项目启动</td><td><span class="pill done">已通过</span></td><td>从 Spring Initializr 生成 Maven 项目，成功启动 Tomcat :8080，创建 Git 仓库和首个提交。</td></tr>
+            <tr><td>M2 Java 与接口入门</td><td><span class="pill done">已通过</span></td><td>变量、条件、方法、类、集合、异常；GET 参数、POST JSON、输入校验与统一错误响应。</td></tr>
+            <tr><td>M3 MySQL 持久化</td><td><span class="pill next">当前下一步</span></td><td>安装 Docker Desktop，启动 MySQL，建库建表，完成任务写入与查询。</td></tr>
+            <tr><td>M4 登录与权限</td><td><span class="pill todo">待开始</span></td><td>注册、密码加密、登录、接口鉴权。</td></tr>
+            <tr><td>M5 完整业务</td><td><span class="pill todo">待开始</span></td><td>项目和任务的完整增删改查、筛选、统计。</td></tr>
+            <tr><td>M6 Redis</td><td><span class="pill todo">待开始</span></td><td>缓存任务统计，并在数据变化时让缓存失效。</td></tr>
+            <tr><td>M7 WebSocket</td><td><span class="pill todo">待开始</span></td><td>任务变化时向对应项目推送实时通知。</td></tr>
+            <tr><td>M8–M9 部署</td><td><span class="pill todo">待开始</span></td><td>Nginx、Linux、Docker Compose、日志与端口排查。</td></tr>
+            <tr><td>M10 求职整理</td><td><span class="pill todo">待开始</span></td><td>README、接口文档、项目追问、模拟面试。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="concepts">
+        <div class="section-head"><h3>概念地图</h3><span>每个词在流程里负责什么</span></div>
+        <div class="grid-3">
+          <div class="card"><h4>JDK / JVM</h4><p>JDK 是开发工具箱，包含编译器 javac、运行环境 JVM 和标准库。源码 .java 经 javac 编译成 .class 字节码，再由 JVM 运行。</p></div>
+          <div class="card"><h4>Maven Wrapper</h4><p>Maven 负责下载依赖、编译、测试和打包。本项目不单独安装 Maven，而用 mvnw.cmd 自动下载适配版本。</p></div>
+          <div class="card"><h4>Git</h4><p>保存代码快照和时间线。commit 是一次快照，branch 用于并行开发，merge 合并修改，remote 是 GitHub/Gitee 等远程仓库。</p></div>
+          <div class="card"><h4>HTTP</h4><p>客户端与服务端沟通的协议。GET 查询，POST 提交；常见状态码有 200、201、400、401、403、404、500。</p></div>
+          <div class="card"><h4>Spring Boot</h4><p>Java 服务端框架，提供自动配置与内置 Tomcat。Controller 接收请求，Service 处理业务，Mapper/DAO 访问数据库。</p></div>
+          <div class="card"><h4>注解</h4><p>贴在类或方法上的标记。例如 @RestController 表示接口控制器，@GetMapping 映射 GET 请求，Spring 启动时读取这些标记。</p></div>
+          <div class="card"><h4>JSON</h4><p>接口常用的数据格式，由键和值组成。Spring 会自动把 Java 对象或 Map 转换成 JSON，也会把请求 JSON 转成 Java 对象。</p></div>
+          <div class="card"><h4>MySQL</h4><p>关系型数据库，正式保存用户、项目、任务。数据存在表中，持久化到磁盘；支持 SQL、索引、事务。</p></div>
+          <div class="card"><h4>Redis</h4><p>内存键值数据库，读写快，适合缓存统计或保存临时状态。当前尚未接入。</p></div>
+          <div class="card"><h4>WebSocket</h4><p>建立长连接后，服务端可以主动推送消息，适合任务变更通知、聊天、实时状态。当前尚未接入。</p></div>
+          <div class="card"><h4>Nginx / Docker</h4><p>Nginx 负责反向代理和负载均衡；Docker 打包程序与运行环境，Compose 可以同时启动应用、MySQL 和 Redis。</p></div>
+          <div class="card"><h4>AI 编程</h4><p>AI 可以生成初稿、解释报错、补测试和写文档；开发者必须读懂、验证并对提交的代码负责。</p></div>
+        </div>
+      </section>
+
+      <section id="environment">
+        <div class="section-head"><h3>环境与 Git</h3><span>已经执行过的准备步骤</span></div>
+        <div class="card">
+          <h4>已安装与待安装</h4>
+          <div class="tag-row"><span class="tag">JDK 21 · Temurin</span><span class="tag">Git for Windows</span><span class="tag">Spring Boot Wrapper</span><span class="tag">Docker Desktop · 待安装</span></div>
+          <p>安装过 <strong>EclipseAdoptium.Temurin.21.JDK</strong> 与 <strong>Git.Git</strong>。当前 winget 源找不到 Apache.Maven 包，因此项目采用 Maven Wrapper。Docker 安装后用于 MySQL、Redis 和部署。</p>
+          <div class="callout warn"><strong>启动时的 WARNING：</strong>OpenJDK 提示有 Java agent 被动态加载，路径来自 360Safe。它不影响项目运行，只要出现 Started TeamTaskBoardApplication 即可。</div>
+        </div>
+
+        <details class="lesson" id="lesson-git">
+          <summary><span class="lesson-id">ENV-01</span> 创建第一个 Git 版本</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>把项目学习路线保存成第一个 Git 快照，之后每个阶段都能单独提交。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
+git init -b main
+git config user.name "你的昵称"
+git config user.email "你的邮箱"
+git add README.md
+git commit -m "docs: add learning roadmap"
+git log --oneline</code></pre></div>
+            <p>user.name 和 user.email 只写入当前项目配置；git log --oneline 应显示一条以 docs: add learning roadmap 开头的提交。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-generate">
+          <summary><span class="lesson-id">ENV-02</span> 生成并启动 Spring Boot 项目</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>从 Spring 官方 Initializr 获取标准 Maven 项目，并首次下载 Wrapper 与项目依赖。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业
+$ProgressPreference = 'SilentlyContinue'
+
+Invoke-WebRequest -Uri "https://start.spring.io/starter.zip?type=maven-project&amp;language=java&amp;packaging=jar&amp;javaVersion=21&amp;groupId=com.example&amp;artifactId=team-task-board&amp;name=team-task-board&amp;description=Team%20Task%20Board&amp;packageName=com.example.taskboard&amp;dependencies=web" -OutFile "team-task-board.zip"
+
+Expand-Archive -LiteralPath "team-task-board.zip" -DestinationPath "team-task-board" -Force
+
+cd D:\workspace\就业\team-task-board
+.\mvnw.cmd spring-boot:run</code></pre></div>
+            <div class="output">Started TeamTaskBoardApplication in 3.517 seconds
+Tomcat started on port 8080</div>
+            <p>项目生成器额外创建了 .gitattributes、HELP.md 等模板文件，均属正常。启动命令运行期间保持窗口开启；修改 Java 代码后需要 Ctrl+C 停止并重启。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="java">
+        <div class="section-head"><h3>Java 基础</h3><span>java-basics 目录：为 Spring Boot 做准备的 8 个文件</span></div>
+        <div class="callout">这些文件在就业/java-basics 目录，与 Spring Boot 工程分开，用于理解语法。下面保留教学时的完整代码。基础编译方式是 javac -encoding UTF-8 文件名.java，运行方式是 java 类名。</div>
+
+        <details class="lesson" id="lesson-hello">
+          <summary><span class="lesson-id">JAVA-01</span> Hello.java · 第一个程序与 main 入口</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>验证 JDK 安装和 Java 编译运行流程。public class 名称必须与文件名一致，JVM 从 main 方法开始执行。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Hello, Java!");
+        System.out.println("I am learning backend development.");
+    }
+}</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\java-basics
+javac -encoding UTF-8 Hello.java
+java Hello</code></pre></div>
+            <div class="output">Hello, Java!
+I am learning backend development.</div>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-progress">
+          <summary><span class="lesson-id">JAVA-02</span> Progress.java · 变量、类型与类型转换</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>计算任务完成率。演示 String、int、double、boolean 四种类型，以及整数除法前先用 (double) 转换。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public class Progress {
+    public static void main(String[] args) {
+        String projectName = "团队任务板";
+        int totalTasks = 8;
+        int completedTasks = 3;
+
+        double completionRate = (double) completedTasks / totalTasks * 100;
+        boolean onTrack = completionRate &gt;= 50;
+
+        System.out.println("项目：" + projectName);
+        System.out.println("已完成：" + completedTasks + " / " + totalTasks);
+        System.out.println("完成率：" + completionRate + "%");
+        System.out.println("是否达到一半：" + onTrack);
+    }
+}</code></pre></div>
+            <div class="output">项目：团队任务板
+已完成：3 / 8
+完成率：37.5%
+是否达到一半：false</div>
+            <p>把 completedTasks 改成 5 后，完成率变为 62.5%，onTrack 变为 true。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-decision">
+          <summary><span class="lesson-id">JAVA-03</span> Decision.java · if、else if 与逻辑运算符</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>根据完成数量判断项目状态，并判断是否需要升级提醒。演示 ==、&gt;=、&lt;、&amp;&amp; 和分支顺序。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public class Decision {
+    public static void main(String[] args) {
+        String projectName = "团队任务板";
+        int totalTasks = 8;
+        int completedTasks = 5;
+        boolean hasUrgentTask = true;
+
+        double completionRate = (double) completedTasks / totalTasks * 100;
+
+        System.out.println("项目：" + projectName);
+        System.out.println("完成率：" + completionRate + "%");
+
+        if (completedTasks == 0) {
+            System.out.println("状态：尚未开始");
+        } else if (completedTasks == totalTasks) {
+            System.out.println("状态：全部完成");
+        } else if (completionRate &gt;= 50) {
+            System.out.println("状态：进展顺利");
+        } else {
+            System.out.println("状态：刚刚起步");
+        }
+
+        if (hasUrgentTask &amp;&amp; completionRate &lt; 50) {
+            System.out.println("提醒：有紧急任务，需要优先处理");
+        } else {
+            System.out.println("提醒：当前没有需要升级处理的任务");
+        }
+    }
+}</code></pre></div>
+            <div class="output">项目：团队任务板
+完成率：62.5%
+状态：进展顺利
+提醒：当前没有需要升级处理的任务</div>
+            <p>逻辑运算符：&amp;&amp; 表示并且，|| 表示或者，! 表示取反。= 是赋值，== 才是比较是否相等。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-methods">
+          <summary><span class="lesson-id">JAVA-04</span> Methods.java · 方法、参数与返回值</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>把完成率计算、状态判断、打印摘要拆成可重复调用的方法。double 返回小数，String 返回文字，void 只执行不返回结果。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public class Methods {
+    public static void main(String[] args) {
+        String projectName = "团队任务板";
+        int totalTasks = 8;
+        int completedTasks = 5;
+
+        double rate = calculateRate(completedTasks, totalTasks);
+        String status = getStatus(completedTasks, totalTasks);
+
+        printSummary(projectName, completedTasks, totalTasks);
+        System.out.println("完成率：" + rate + "%");
+        System.out.println("状态：" + status);
+    }
+
+    static double calculateRate(int completed, int total) {
+        return (double) completed / total * 100;
+    }
+
+    static String getStatus(int completed, int total) {
+        if (completed == 0) {
+            return "尚未开始";
+        }
+        if (completed == total) {
+            return "全部完成";
+        }
+
+        double rate = calculateRate(completed, total);
+        if (rate &gt;= 50) {
+            return "进展顺利";
+        }
+        return "刚刚起步";
+    }
+
+    static void printSummary(String projectName, int completed, int total) {
+        System.out.println("项目：" + projectName);
+        System.out.println("已完成：" + completed + " / " + total);
+    }
+}</code></pre></div>
+            <div class="output">项目：团队任务板
+已完成：5 / 8
+完成率：62.5%
+状态：进展顺利</div>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-task">
+          <summary><span class="lesson-id">JAVA-05</span> Task.java · 类、对象、字段、方法与封装</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>定义“任务”类。字段描述状态，方法改变状态；private 防止外部直接修改，公开方法提供受控访问。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public class Task {
+    private int id;
+    private String title;
+    private String status;
+    private String priority;
+
+    public Task(int id, String title, String priority) {
+        this.id = id;
+        this.title = title;
+        this.priority = priority;
+        this.status = "TODO";
+    }
+
+    public void markDoing() {
+        status = "DOING";
+    }
+
+    public void markDone() {
+        status = "DONE";
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void printInfo() {
+        System.out.println("任务 #" + id + "：" + title
+                + "，优先级：" + priority + "，状态：" + status);
+    }
+}</code></pre></div>
+            <ul>
+              <li>类：创建对象的设计图；对象：用 new 创建出来的具体实例。</li>
+              <li>构造方法：对象创建时执行，用于初始化字段。</li>
+              <li>this：区分当前对象字段与同名参数。</li>
+              <li>getTitle() 等：getter，允许外部只读字段。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-task-demo">
+          <summary><span class="lesson-id">JAVA-06</span> TaskDemo.java · 创建对象并改变状态</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>创建两个互不影响的任务对象，依次调用 printInfo、markDoing、markDone，观察对象状态变化。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public class TaskDemo {
+    public static void main(String[] args) {
+        Task firstTask = new Task(1, "设计任务表", "HIGH");
+        Task secondTask = new Task(2, "创建注册接口", "NORMAL");
+
+        firstTask.printInfo();
+        firstTask.markDoing();
+        firstTask.printInfo();
+        firstTask.markDone();
+        firstTask.printInfo();
+
+        secondTask.printInfo();
+        secondTask.markDone();
+        secondTask.printInfo();
+    }
+}</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\java-basics
+javac -encoding UTF-8 Task.java TaskDemo.java
+java TaskDemo</code></pre></div>
+            <div class="output">任务 #1：设计任务表，优先级：HIGH，状态：TODO
+任务 #1：设计任务表，优先级：HIGH，状态：DOING
+任务 #1：设计任务表，优先级：HIGH，状态：DONE
+任务 #2：创建注册接口，优先级：NORMAL，状态：TODO
+任务 #2：创建注册接口，优先级：NORMAL，状态：DONE</div>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-collections">
+          <summary><span class="lesson-id">JAVA-07</span> TaskCollectionDemo.java · List、Map 与 for 循环</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>用 ArrayList 保存多个任务对象，用增强 for 遍历，用 HashMap 统计 TODO、DOING、DONE 各有多少个。这对应后端“查询列表 + 聚合统计”的雏形。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class TaskCollectionDemo {
+    public static void main(String[] args) {
+        List&lt;Task&gt; tasks = new ArrayList&lt;&gt;();
+
+        tasks.add(new Task(1, "设计任务表", "HIGH"));
+        tasks.add(new Task(2, "创建注册接口", "HIGH"));
+        tasks.add(new Task(3, "实现登录功能", "NORMAL"));
+        tasks.add(new Task(4, "制作任务列表", "NORMAL"));
+
+        tasks.get(1).markDoing();
+        tasks.get(2).markDone();
+
+        System.out.println("任务总数：" + tasks.size());
+        System.out.println("--- 全部任务 ---");
+        for (Task task : tasks) {
+            task.printInfo();
+        }
+
+        Map&lt;String, Integer&gt; statusCounts = new HashMap&lt;&gt;();
+        for (Task task : tasks) {
+            String status = task.getStatus();
+            int currentCount = statusCounts.getOrDefault(status, 0);
+            statusCounts.put(status, currentCount + 1);
+        }
+
+        System.out.println("--- 状态统计 ---");
+        for (Map.Entry&lt;String, Integer&gt; entry : statusCounts.entrySet()) {
+            System.out.println(entry.getKey() + "：" + entry.getValue());
+        }
+    }
+}</code></pre></div>
+            <div class="output">任务总数：4
+--- 全部任务 ---
+任务 #1：设计任务表，优先级：HIGH，状态：TODO
+任务 #2：创建注册接口，优先级：HIGH，状态：DOING
+任务 #3：实现登录功能，优先级：NORMAL，状态：DONE
+任务 #4：制作任务列表，优先级：NORMAL，状态：TODO
+--- 状态统计 ---
+TODO：2
+DOING：1
+DONE：1</div>
+            <p>HashMap 的遍历顺序不保证固定；需要确认的是键和值。tasks.get(1) 取的是第二个元素，因为下标从 0 开始。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-exception">
+          <summary><span class="lesson-id">JAVA-08</span> ExceptionDemo.java · throw、try 与 catch</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>计算完成率前检查非法参数。发现问题的方法抛出 IllegalArgumentException，调用处用 try/catch 接住并打印原因，程序可以继续运行。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public class ExceptionDemo {
+    public static void main(String[] args) {
+        try {
+            double rate = calculateRate(9, 8);
+            System.out.println("完成率：" + rate + "%");
+        } catch (IllegalArgumentException e) {
+            System.out.println("计算失败：" + e.getMessage());
+        }
+
+        try {
+            double rate = calculateRate(5, 8);
+            System.out.println("完成率：" + rate + "%");
+        } catch (IllegalArgumentException e) {
+            System.out.println("计算失败：" + e.getMessage());
+        }
+
+        System.out.println("程序继续执行，后面的业务不受影响");
+    }
+
+    static double calculateRate(int completed, int total) {
+        if (total &lt;= 0) {
+            throw new IllegalArgumentException("总任务数必须大于 0");
+        }
+        if (completed &lt; 0 || completed &gt; total) {
+            throw new IllegalArgumentException("已完成任务数必须在 0 到总数之间");
+        }
+
+        return (double) completed / total * 100;
+    }
+}</code></pre></div>
+            <div class="output">计算失败：已完成任务数必须在 0 到总数之间
+完成率：62.5%
+程序继续执行，后面的业务不受影响</div>
+          </div>
+        </details>
+      </section>
+
+      <section id="spring">
+        <div class="section-head"><h3>Spring Boot 接口</h3><span>当前真正运行的项目代码</span></div>
+        <div class="card">
+          <h4>当前源码结构</h4>
+          <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>team-task-board/
+├─ .mvn/                                  Maven Wrapper 配置
+├─ src/main/java/com/example/taskboard/
+│  ├─ TeamTaskBoardApplication.java       生成的主启动类
+│  ├─ controller/
+│  │  ├─ HelloController.java             第一个 GET 接口
+│  │  ├─ GreetingController.java          查询参数与 JSON
+│  │  ├─ TaskController.java              POST 创建任务与校验
+│  │  └─ ApiExceptionHandler.java         统一处理业务异常
+│  └─ dto/
+│     └─ CreateTaskRequest.java           接收请求 JSON 的数据对象
+├─ src/main/resources/                    配置文件目录
+├─ src/test/                              测试目录
+├─ pom.xml                                Maven 项目配置
+├─ mvnw / mvnw.cmd                        Maven Wrapper
+├─ README.md                              学习路线
+└─ docs/learning-notes.html               本学习档案</code></pre></div>
+          <p>启动类由 Initializr 生成，带 @SpringBootApplication，负责启动 Spring 与扫描 com.example.taskboard 下的组件。修改源码后要先按 Ctrl+C 停止旧进程，再重新执行 .\mvnw.cmd spring-boot:run。</p>
+        </div>
+
+        <details class="lesson" id="lesson-hello-controller">
+          <summary><span class="lesson-id">SPRING-01</span> HelloController.java · 第一个 GET 接口</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>访问 GET http://localhost:8080/api/hello，返回一句话。@RestController 标记控制器，@RequestMapping("/api") 提供统一前缀，@GetMapping("/hello") 指定方法和路径。</p>
+            <div class="callout warn">这是教学时的基础版本。你后来在本地补充过内容，项目中的实际文件可能比下面多一些代码；后续运行时以当前源码为准。</div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api")
+public class HelloController {
+
+    @GetMapping("/hello")
+    public String hello() {
+        return "Hello, Spring Boot!";
+    }
+}</code></pre></div>
+            <div class="output inline">Hello, Spring Boot!</div>
+            <p>请求路径：localhost 是本机，8080 是 Tomcat 端口，/api 来自类注解，/hello 来自方法注解。方法返回的 String 直接成为响应体。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-greeting">
+          <summary><span class="lesson-id">SPRING-02</span> GreetingController.java · 查询参数与自动 JSON</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>访问 /api/greet?name=小明，接收网址里的 name 参数，返回 Map；Spring 自动把 Map 序列化为 JSON。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
+
+import java.util.Map;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api")
+public class GreetingController {
+
+    @GetMapping("/greet")
+    public Map&lt;String, String&gt; greet(
+            @RequestParam(defaultValue = "同学") String name) {
+        return Map.of("message", "你好，" + name + "！");
+    }
+}</code></pre></div>
+            <div class="output inline">{"message":"你好，小明！"}</div>
+            <p>@RequestParam 从查询字符串中取参数；没有传 name 时使用默认值“同学”。Map.of 的键 message 会成为 JSON 字段名。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-dto">
+          <summary><span class="lesson-id">SPRING-03</span> CreateTaskRequest.java · 接收 JSON 的 DTO</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>描述 POST 创建任务时客户端可以提交的数据：title 和 priority。Spring 通过无参构造与 setter 把 JSON 字段写入对象。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.dto;
+
+public class CreateTaskRequest {
+    private String title;
+    private String priority;
+
+    public CreateTaskRequest() {
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
+}</code></pre></div>
+            <p>DTO 是 Data Transfer Object，用于接收或返回接口数据。后续接入数据库时，它仍然有用：客户端不应该直接把数据库实体原样交给我们。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-task-controller">
+          <summary><span class="lesson-id">SPRING-04</span> TaskController.java · POST、@RequestBody 与校验</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>提供 POST /api/tasks。接收 JSON 请求体，检查标题与优先级，合法时返回任务 JSON；不合法时抛出异常交给全局处理器。目前固定返回 id=1，且不保存到数据库。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
+
+import java.util.Map;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.taskboard.dto.CreateTaskRequest;
+
+@RestController
+@RequestMapping("/api/tasks")
+public class TaskController {
+
+    @PostMapping
+    public Map&lt;String, Object&gt; createTask(@RequestBody CreateTaskRequest request) {
+        if (request.getTitle() == null || request.getTitle().isBlank()) {
+            throw new IllegalArgumentException("任务标题不能为空");
+        }
+
+        String priority = request.getPriority();
+        if (priority == null
+                || (!priority.equals("HIGH")
+                        &amp;&amp; !priority.equals("NORMAL")
+                        &amp;&amp; !priority.equals("LOW"))) {
+            throw new IllegalArgumentException("优先级只能是 HIGH、NORMAL 或 LOW");
+        }
+
+        return Map.of(
+                "id", 1,
+                "title", request.getTitle().trim(),
+                "priority", priority,
+                "status", "TODO");
+    }
+}</code></pre></div>
+            <ul>
+              <li>@PostMapping：只有 POST 请求会进入这个方法。</li>
+              <li>@RequestBody：让 Spring 用 JSON 转换器填充 CreateTaskRequest。</li>
+              <li>isBlank()：null 之外的空白字符串也会被拒绝。</li>
+              <li>trim()：去掉标题前后多余空格。</li>
+              <li>返回 Map 自动变成 JSON；新任务默认状态 TODO。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-exception-handler">
+          <summary><span class="lesson-id">SPRING-05</span> ApiExceptionHandler.java · 统一 400 错误响应</summary>
+          <div class="lesson-body">
+            <p><strong>功能：</strong>集中接住 Controller 抛出的 IllegalArgumentException，把错误信息包装成 JSON，并返回 HTTP 400。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
+
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleIllegalArgument(
+            IllegalArgumentException exception) {
+        Map&lt;String, String&gt; body = Map.of("error", exception.getMessage());
+        return ResponseEntity.badRequest().body(body);
+    }
+}</code></pre></div>
+            <ul>
+              <li>@RestControllerAdvice：统一处理多个 Controller 抛出的异常。</li>
+              <li>@ExceptionHandler：指定要处理的异常类型。</li>
+              <li>ResponseEntity.badRequest().body(body)：HTTP 400 + JSON 响应体。</li>
+              <li>异常信息不再直接变成默认 500，而是成为客户端能理解的错误原因。</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section id="api">
+        <div class="section-head"><h3>接口说明与测试</h3><span>当前已实现 3 个接口</span></div>
+        <div class="card">
+          <div class="api-row"><span class="method get">GET</span><strong>/api/hello</strong><div>返回纯文本 Hello, Spring Boot!。可直接在浏览器地址栏访问。</div></div>
+          <div class="api-row"><span class="method get">GET</span><strong>/api/greet?name=小明</strong><div>接收查询参数 name，返回 JSON 问候语；name 可省略，默认“同学”。</div></div>
+          <div class="api-row"><span class="method post">POST</span><strong>/api/tasks</strong><div>接收 JSON 请求体，校验 title 和 priority，返回固定 id=1、status=TODO 的演示结果。还不会保存。</div></div>
+        </div>
+
+        <details class="lesson" id="lesson-test">
+          <summary><span class="lesson-id">API-01</span> 运行与接口测试命令</summary>
+          <div class="lesson-body">
+            <p><strong>启动服务：</strong>在第一个 PowerShell 窗口运行，保持开启。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
+.\mvnw.cmd spring-boot:run</code></pre></div>
+            <p><strong>测试 GET：</strong>另开一个 PowerShell 窗口。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>Invoke-RestMethod "http://localhost:8080/api/hello"
+Invoke-RestMethod "http://localhost:8080/api/greet?name=小明"
+Invoke-RestMethod "http://localhost:8080/api/greet"</code></pre></div>
+            <div class="output">Hello, Spring Boot!
+
+message
+-------
+你好，小明！
+
+message
+-------
+你好，同学！</div>
+            <p><strong>测试正常 POST：</strong></p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>$goodBody = '{"title":"Write API docs","priority":"HIGH"}'
+
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks" -Method Post -ContentType "application/json" -Body $goodBody</code></pre></div>
+            <div class="output">id       : 1
+title    : Write API docs
+priority : HIGH
+status   : TODO</div>
+            <p><strong>测试非法 POST：</strong>PowerShell 显示红色错误是预期现象，它表示服务端以 HTTP 400 拒绝了请求。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>$badBody = '{"title":"   ","priority":"HIGH"}'
+
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks" -Method Post -ContentType "application/json" -Body $badBody</code></pre></div>
+            <div class="output">HTTP 400
+{"error":"任务标题不能为空"}</div>
+          </div>
+        </details>
+
+        <div class="callout warn"><strong>当前限制：</strong>POST /api/tasks 每次都返回固定 id=1，数据只在响应中返回，没有写入 MySQL；服务重启后不存在任务记录。这正是下一步要解决的问题。</div>
+      </section>
+
+      <section id="roadmap">
+        <div class="section-head"><h3>后续路线</h3><span>从演示接口走到可投递项目</span></div>
+        <div class="card">
+          <ol class="next-list">
+            <li><strong>Docker + MySQL：</strong>检查 WSL，安装并启动 Docker Desktop，用 Compose 启动 MySQL 8。</li>
+            <li><strong>数据持久化：</strong>创建 taskboard 数据库和 tasks 表，加入数据库连接与持久层，自动生成 id，查询任务列表。</li>
+            <li><strong>完整 CRUD：</strong>列表、详情、修改状态、删除、按状态筛选与统计，统一处理任务不存在等异常。</li>
+            <li><strong>用户与鉴权：</strong>注册、登录、密码加密、Token 与接口权限。</li>
+            <li><strong>Redis：</strong>缓存任务统计，任务变化时清理缓存。</li>
+            <li><strong>WebSocket：</strong>任务创建或状态改变时，向对应项目成员推送消息。</li>
+            <li><strong>Nginx：</strong>反向代理 /api，理解并验证负载均衡。</li>
+            <li><strong>Docker 与 Linux：</strong>容器化应用，Compose 编排，查看日志、端口、进程并排错。</li>
+            <li><strong>求职材料：</strong>README、架构图、接口示例、测试记录、AI 使用与验证记录、面试追问。</li>
+          </ol>
+        </div>
+        <div class="card mt-16">
+          <h4>下一步的环境命令</h4>
+          <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>wsl --version
+
+# 如果 WSL 已可用，安装 Docker Desktop
+winget install --id Docker.DockerDesktop -e --source winget --accept-package-agreements --accept-source-agreements
+
+# 安装完成后重新打开终端检查
+docker version</code></pre></div>
+          <p>如果 wsl --version 报错，可先运行 wsl --install --no-distribution，根据提示重启，再继续安装 Docker。</p>
+        </div>
+      </section>
+
+      <section id="handoff">
+        <div class="section-head"><h3>接续提示</h3><span>在新对话中继续同一项目时可直接发送</span></div>
+        <div class="card">
+          <p>新对话如果与本项目使用同一个工作区，可以直接让它读取本 HTML 和相关源码。下面的文字可以复制作为开场：</p>
+          <div class="prompt-box" id="handoffText">请继续带我完成 D:\workspace\就业\team-task-board 的团队任务板项目。先读取 team-task-board/docs/learning-notes.html、README.md 和 src/main 下的源码，了解我已经学过的内容和当前进度。我的 Java 是零基础起步，目前已学变量、条件、方法、类、集合、异常，并跑通了 Spring Boot 的 GET、POST、JSON、参数校验。下一步原本是安装 Docker Desktop 和 MySQL，实现真正的数据持久化。请少讲旁支，每步直接给目标、需要新增或修改的代码、运行命令和预期结果；我会自己动手并把结果发给你。</div>
+          <div class="hero-tools"><button class="btn primary" type="button" onclick="copyTextById('handoffText', this)">复制接续提示</button></div>
+        </div>
+      </section>
+
+      <div class="footer">
+        团队任务板 · 单文件离线学习档案。样式、交互和内容都在本 HTML 内，不依赖网络资源。未来新增课程时沿用 lesson、lesson-body、code-wrap、output 等类名即可保持相同外观。
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var lessons = Array.prototype.slice.call(document.querySelectorAll("details.lesson"));
+
+      document.getElementById("openAll").addEventListener("click", function () {
+        lessons.forEach(function (item) { item.open = true; });
+      });
+
+      document.getElementById("closeAll").addEventListener("click", function () {
+        lessons.forEach(function (item) { item.open = false; });
+      });
+
+      document.getElementById("printPage").addEventListener("click", function () {
+        lessons.forEach(function (item) { item.open = true; });
+        window.print();
+      });
+
+      document.querySelectorAll(".copy-btn").forEach(function (button) {
+        button.addEventListener("click", function (event) {
+          event.preventDefault();
+          var code = button.parentElement.querySelector("code");
+          var text = code ? code.textContent : "";
+          copyText(text);
+          var old = button.textContent;
+          button.textContent = "已复制";
+          setTimeout(function () { button.textContent = old; }, 1200);
+        });
+      });
+
+      var navLinks = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
+      var sections = navLinks.map(function (link) {
+        return document.querySelector(link.getAttribute("href"));
+      }).filter(Boolean);
+
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            navLinks.forEach(function (link) {
+              link.classList.toggle("active", link.getAttribute("href") === "#" + entry.target.id);
+            });
+          });
+        }, { rootMargin: "-15% 0px -72% 0px", threshold: 0 });
+        sections.forEach(function (section) { observer.observe(section); });
+      }
+    })();
+
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.focus();
+      area.select();
+      try { document.execCommand("copy"); } catch (ignored) {}
+      document.body.removeChild(area);
+    }
+
+    function copyTextById(id, button) {
+      var element = document.getElementById(id);
+      copyText(element.textContent.trim());
+      var old = button.textContent;
+      button.textContent = "已复制";
+      setTimeout(function () { button.textContent = old; }, 1200);
+    }
+  </script>
+
+  <!--
+    后续补充模板：复制下面这一段，放到对应 section 的末尾。
+    1. 把 id 与 lesson 编号改成新的，不重复。
+    2. 在 Java 代码中把 & 写成 &amp;，小于号写成 &lt;，大于号写成 &gt;。
+    3. PowerShell 下载地址里的 & 同样写成 &amp;。
+
+    <details class="lesson" id="lesson-new-topic">
+      <summary><span class="lesson-id">MODULE-编号</span> 标题 · 一句话概括</summary>
+      <div class="lesson-body">
+        <p><strong>功能：</strong>这项技术解决什么问题，在项目里用在哪里。</p>
+        <div class="code-wrap">
+          <button class="copy-btn" type="button">复制</button>
+          <pre><code>在这里放具体代码</code></pre>
+        </div>
+        <div class="output">在这里放预期输出</div>
+        <ul>
+          <li>关键概念一。</li>
+          <li>关键概念二。</li>
+          <li>常见错误或面试追问。</li>
+        </ul>
+      </div>
+    </details>
+  -->
+</body>
+</html>
