@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>团队任务板 · WebSocket 测试</title>
+  <style>
+    :root { --ink:#172033; --teal:#087f75; --line:#d9e2ec; --bg:#f3f6fa; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:24px; background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei",system-ui,sans-serif; }
+    main { max-width:850px; margin:0 auto; background:#fff; border:1px solid var(--line); border-radius:16px; padding:24px; box-shadow:0 12px 32px rgba(20,35,60,.08); }
+    h1 { margin:0 0 6px; font-size:24px; }
+    p { color:#5b687b; line-height:1.7; }
+    label { display:block; margin:18px 0 6px; font-weight:700; }
+    input { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:9px; font:14px Consolas,monospace; }
+    .row { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:14px 0; }
+    button { border:1px solid #cbd5e1; border-radius:9px; padding:9px 14px; background:#fff; cursor:pointer; font-weight:700; }
+    button.primary { color:#fff; background:var(--teal); border-color:var(--teal); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .status { display:inline-block; padding:3px 9px; border-radius:999px; background:#eef2f7; color:#536174; font-size:12px; font-weight:700; }
+    .status.online { color:#05655d; background:#dff5f1; }
+    #log { min-height:280px; max-height:500px; overflow:auto; margin-top:14px; padding:15px; border-radius:12px; background:#101827; color:#dbe7f6; font:13px/1.7 Consolas,monospace; white-space:pre-wrap; }
+    .hint { margin-top:12px; padding:11px 13px; border-radius:10px; background:#fff5df; color:#80510b; font-size:13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>WebSocket 实时通知测试</h1>
+    <p>先调用登录接口取得 Token，粘贴到下面后连接。连接期间用 PowerShell 创建、修改或删除当前用户的任务，页面会立即收到事件。</p>
+    <label for="token">登录 Token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="粘贴 /api/auth/login 返回的 token">
+    <div class="row">
+      <button class="primary" id="connect" type="button">连接</button>
+      <button id="disconnect" type="button" disabled>断开</button>
+      <button id="clear" type="button">清空日志</button>
+      <span class="status" id="status">未连接</span>
+    </div>
+    <div class="hint">此页面仅用于本地学习。Token 会出现在 WebSocket 连接地址中；正式环境建议使用 HTTPS/WSS、受控过期时间，并避免把长期凭证写入访问日志。</div>
+    <div id="log">等待连接……</div>
+  </main>
+  <script>
+    let socket = null;
+    const tokenInput = document.getElementById("token");
+    const statusBox = document.getElementById("status");
+    const logBox = document.getElementById("log");
+    const connectButton = document.getElementById("connect");
+    const disconnectButton = document.getElementById("disconnect");
+
+    function writeLine(text) {
+      const time = new Date().toLocaleTimeString();
+      logBox.textContent += "\n[" + time + "] " + text;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function setConnected(connected) {
+      statusBox.textContent = connected ? "已连接" : "未连接";
+      statusBox.className = connected ? "status online" : "status";
+      connectButton.disabled = connected;
+      disconnectButton.disabled = !connected;
+    }
+
+    connectButton.addEventListener("click", function () {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        writeLine("请先填写 Token");
+        return;
+      }
+
+      const protocol = location.protocol === "https:" ? "wss://" : "ws://";
+      const url = protocol + location.host + "/ws/tasks?token=" + encodeURIComponent(token);
+      socket = new WebSocket(url);
+
+      socket.addEventListener("open", function () {
+        setConnected(true);
+        writeLine("WebSocket 已打开，等待任务事件……");
+      });
+      socket.addEventListener("message", function (event) {
+        writeLine("收到：" + event.data);
+      });
+      socket.addEventListener("close", function (event) {
+        setConnected(false);
+        writeLine("连接关闭，code=" + event.code + "，reason=" + (event.reason || "无"));
+      });
+      socket.addEventListener("error", function () {
+        writeLine("连接发生错误，请检查 Token 是否过期");
+      });
+    });
+
+    disconnectButton.addEventListener("click", function () {
+      if (socket) socket.close(1000, "用户主动断开");
+    });
+
+    document.getElementById("clear").addEventListener("click", function () {
+      logBox.textContent = "日志已清空";
+    });
+  </script>
+</body>
+</html>

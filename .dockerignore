@@ -1,0 +1,14 @@
+target/*
+!target/team-task-board-0.0.1-SNAPSHOT.jar
+.git/
+.gitignore
+.gitattributes
+.idea/
+.vscode/
+*.iml
+docs/
+README.md
+HELP.md
+nginx/
+compose.yaml
+db/

@@ -215,6 +215,8 @@
     .method { display: inline-block; width: fit-content; padding: 2px 8px; border-radius: 6px; font: 800 12px/1.5 Consolas, monospace; }
     .method.get { color: #075d57; background: #dff5f1; }
     .method.post { color: #7d4700; background: #ffedcc; }
+    .method.patch { color: #1d4ed8; background: #e4edff; }
+    .method.delete { color: #9f1239; background: #ffe4e9; }
 
     .next-list { counter-reset: step; list-style: none; padding: 0; margin: 0; }
     .next-list li { position: relative; padding: 11px 12px 11px 46px; border-bottom: 1px solid var(--line); color: #425168; }
@@ -284,6 +286,9 @@
         <a href="#environment">环境与 Git</a>
         <a href="#java">Java 基础</a>
         <a href="#spring">Spring Boot 接口</a>
+        <a href="#persistence">数据库持久化</a>
+        <a href="#security">登录与鉴权</a>
+        <a href="#cache">隔离、统计与缓存</a>
         <a href="#api">接口说明与测试</a>
         <a href="#roadmap">后续路线</a>
         <a href="#handoff">接续提示</a>
@@ -298,12 +303,14 @@
       <header class="hero">
         <div class="eyebrow">LEARNING ARCHIVE · TEAM TASK BOARD</div>
         <h2>从第一段 Java，到第一个 HTTP 接口</h2>
-        <p>这里汇总了目前已经完成的全部教学代码、核心概念和运行方式。项目主线是用 Java + Spring Boot 做服务端，随后接入 MySQL、Redis、WebSocket、Nginx、Docker，并把完整过程保存在 Git 中。</p>
+        <p>这里汇总了目前已经完成的全部教学代码、核心概念和运行方式。项目已经从第一个 Java 程序推进到 MySQL 持久化、BCrypt 注册登录、Redis 登录状态、任务归属隔离和统计缓存。主线后续还有 WebSocket、Nginx 与应用容器化部署。</p>
         <div class="chips">
           <span class="pill done">Java 基础已入门</span>
           <span class="pill done">Spring Boot 已启动</span>
-          <span class="pill done">GET / POST 已跑通</span>
-          <span class="pill next">下一步：MySQL 持久化</span>
+          <span class="pill done">MySQL 任务 CRUD</span>
+          <span class="pill done">注册 / 登录 / Token</span>
+          <span class="pill done">Redis 缓存</span>
+          <span class="pill next">下一步：WebSocket 实时通知</span>
         </div>
         <div class="hero-tools">
           <button class="btn primary" id="openAll" type="button">展开全部课程</button>
@@ -321,10 +328,10 @@
           </div>
           <div class="card">
             <h4>当前定位</h4>
-            <p>主攻业务后端实习所需的 Java 服务端能力。当前已经从语法和接口入门，下一阶段开始把内存中的演示数据变成真正落库的数据，暂不追求微服务或复杂前端。</p>
+            <p>主攻业务后端实习所需的 Java 服务端能力。当前已完成后台任务增删改查、用户密码哈希、Redis 登录态、用户数据隔离和统计缓存，正在形成一个可以演示并接受面试追问的完整后端项目。</p>
           </div>
         </div>
-        <div class="callout"><strong>主线：</strong>客户端 → Nginx → Spring Boot → MySQL / Redis / WebSocket；Linux、Docker 负责运行，Git 记录整个过程。当前只实现了“客户端 → Spring Boot”这一段。</div>
+        <div class="callout"><strong>主线：</strong>客户端 → Nginx → Spring Boot → MySQL / Redis / WebSocket；Linux、Docker 负责运行，Git 记录整个过程。当前已跑通“客户端 → Spring Boot → MySQL / Redis”，Docker 已用于运行 MySQL 和 Redis，Nginx、WebSocket 与应用容器化仍待完成。</div>
         <div class="flow mt-16" aria-label="项目架构流程">
           <div class="flow-node current"><strong>客户端</strong><small>浏览器 / PowerShell<br>已用于访问接口</small></div>
           <div class="arrow">→</div>
@@ -332,9 +339,9 @@
           <div class="arrow">→</div>
           <div class="flow-node current"><strong>Spring Boot</strong><small>Tomcat :8080<br>当前核心</small></div>
           <div class="arrow">→</div>
-          <div class="flow-node planned"><strong>MySQL / Redis</strong><small>正式数据 / 缓存<br>下一步接入</small></div>
+          <div class="flow-node current"><strong>MySQL / Redis</strong><small>任务与用户 / Token 与统计缓存<br>已经接入</small></div>
           <div class="arrow">→</div>
-          <div class="flow-node planned"><strong>Docker</strong><small>应用与依赖运行<br>后续阶段</small></div>
+          <div class="flow-node current"><strong>Docker</strong><small>已运行 MySQL、Redis<br>应用容器化后续完成</small></div>
         </div>
       </section>
 
@@ -346,12 +353,12 @@
             <tr><td>M0 环境检查</td><td><span class="pill done">已通过</span></td><td>安装 JDK 21 与 Git；Maven 使用项目自带 Wrapper。</td></tr>
             <tr><td>M1 项目启动</td><td><span class="pill done">已通过</span></td><td>从 Spring Initializr 生成 Maven 项目，成功启动 Tomcat :8080，创建 Git 仓库和首个提交。</td></tr>
             <tr><td>M2 Java 与接口入门</td><td><span class="pill done">已通过</span></td><td>变量、条件、方法、类、集合、异常；GET 参数、POST JSON、输入校验与统一错误响应。</td></tr>
-            <tr><td>M3 MySQL 持久化</td><td><span class="pill next">当前下一步</span></td><td>安装 Docker Desktop，启动 MySQL，建库建表，完成任务写入与查询。</td></tr>
-            <tr><td>M4 登录与权限</td><td><span class="pill todo">待开始</span></td><td>注册、密码加密、登录、接口鉴权。</td></tr>
-            <tr><td>M5 完整业务</td><td><span class="pill todo">待开始</span></td><td>项目和任务的完整增删改查、筛选、统计。</td></tr>
-            <tr><td>M6 Redis</td><td><span class="pill todo">待开始</span></td><td>缓存任务统计，并在数据变化时让缓存失效。</td></tr>
-            <tr><td>M7 WebSocket</td><td><span class="pill todo">待开始</span></td><td>任务变化时向对应项目推送实时通知。</td></tr>
-            <tr><td>M8–M9 部署</td><td><span class="pill todo">待开始</span></td><td>Nginx、Linux、Docker Compose、日志与端口排查。</td></tr>
+            <tr><td>M3 MySQL 持久化</td><td><span class="pill done">已完成</span></td><td>Docker Compose 启动 MySQL，创建 tasks/users 表，JdbcTemplate 写入、查询、更新和删除任务。</td></tr>
+            <tr><td>M4 登录与权限</td><td><span class="pill done">已完成</span></td><td>BCrypt 注册、登录校验、随机 Token 存 Redis、拦截器鉴权、退出登录、任务按 user_id 隔离。</td></tr>
+            <tr><td>M5 完整业务</td><td><span class="pill done">已完成核心版</span></td><td>任务增删改查、状态筛选、个人统计、统一校验和 404/409/401 响应。</td></tr>
+            <tr><td>M6 Redis</td><td><span class="pill done">已完成核心版</span></td><td>Redis 保存 12 小时登录 Token；任务统计缓存 60 秒，数据变更主动失效。</td></tr>
+            <tr><td>M7 WebSocket</td><td><span class="pill next">下一步</span></td><td>任务变化时向当前用户或对应项目推送实时通知。</td></tr>
+            <tr><td>M8–M9 部署</td><td><span class="pill todo">待开始</span></td><td>Nginx 反向代理、应用 Dockerfile、完整 Compose、Linux 日志与端口排查。</td></tr>
             <tr><td>M10 求职整理</td><td><span class="pill todo">待开始</span></td><td>README、接口文档、项目追问、模拟面试。</td></tr>
           </tbody>
         </table>
@@ -379,8 +386,8 @@
         <div class="section-head"><h3>环境与 Git</h3><span>已经执行过的准备步骤</span></div>
         <div class="card">
           <h4>已安装与待安装</h4>
-          <div class="tag-row"><span class="tag">JDK 21 · Temurin</span><span class="tag">Git for Windows</span><span class="tag">Spring Boot Wrapper</span><span class="tag">Docker Desktop · 待安装</span></div>
-          <p>安装过 <strong>EclipseAdoptium.Temurin.21.JDK</strong> 与 <strong>Git.Git</strong>。当前 winget 源找不到 Apache.Maven 包，因此项目采用 Maven Wrapper。Docker 安装后用于 MySQL、Redis 和部署。</p>
+          <div class="tag-row"><span class="tag">JDK 21 · Temurin</span><span class="tag">Git for Windows</span><span class="tag">Spring Boot Wrapper</span><span class="tag">Docker Desktop</span><span class="tag">MySQL 8.4 容器</span><span class="tag">Redis 7.4 容器</span></div>
+          <p>安装过 <strong>EclipseAdoptium.Temurin.21.JDK</strong>、<strong>Git.Git</strong> 与 <strong>Docker Desktop</strong>。当前 winget 源找不到 Apache.Maven 包，因此项目采用 Maven Wrapper。Docker Compose 已用于启动 MySQL 8.4 和 Redis 7.4；把 Spring Boot 本身也放进容器是后续部署任务。</p>
           <div class="callout warn"><strong>启动时的 WARNING：</strong>OpenJDK 提示有 Java agent 被动态加载，路径来自 360Safe。它不影响项目运行，只要出现 Started TeamTaskBoardApplication 即可。</div>
         </div>
 
@@ -852,7 +859,8 @@ public class CreateTaskRequest {
         <details class="lesson" id="lesson-task-controller">
           <summary><span class="lesson-id">SPRING-04</span> TaskController.java · POST、@RequestBody 与校验</summary>
           <div class="lesson-body">
-            <p><strong>功能：</strong>提供 POST /api/tasks。接收 JSON 请求体，检查标题与优先级，合法时返回任务 JSON；不合法时抛出异常交给全局处理器。目前固定返回 id=1，且不保存到数据库。</p>
+            <p><strong>功能：</strong>提供 POST /api/tasks。接收 JSON 请求体，检查标题与优先级，合法时返回任务 JSON；不合法时抛出异常交给全局处理器。</p>
+            <div class="callout warn"><strong>版本演进：</strong>下面的代码是接入数据库前的教学版本，当时固定返回 id=1。当前版本已经注入 TaskRepository 和 TaskStatsService，把任务按当前用户写入 MySQL，并在写入后清除统计缓存。请以“SQL-04 当前任务接口”一节的代码为准；保留这里是为了对照功能如何一步步演进。</div>
             <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
 
 import java.util.Map;
@@ -903,6 +911,7 @@ public class TaskController {
           <summary><span class="lesson-id">SPRING-05</span> ApiExceptionHandler.java · 统一 400 错误响应</summary>
           <div class="lesson-body">
             <p><strong>功能：</strong>集中接住 Controller 抛出的 IllegalArgumentException，把错误信息包装成 JSON，并返回 HTTP 400。</p>
+            <div class="callout warn"><strong>版本演进：</strong>当前处理器还增加了 DuplicateKeyException → HTTP 409“用户名已存在”，完整代码见“AUTH-02 注册、登录与退出”。下面保留最初的 400 处理版本。</div>
             <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
 
 import java.util.Map;
@@ -934,14 +943,24 @@ public class ApiExceptionHandler {
       <section id="api">
         <div class="section-head"><h3>接口说明与测试</h3><span>当前已实现 3 个接口</span></div>
         <div class="card">
-          <div class="api-row"><span class="method get">GET</span><strong>/api/hello</strong><div>返回纯文本 Hello, Spring Boot!。可直接在浏览器地址栏访问。</div></div>
-          <div class="api-row"><span class="method get">GET</span><strong>/api/greet?name=小明</strong><div>接收查询参数 name，返回 JSON 问候语；name 可省略，默认“同学”。</div></div>
-          <div class="api-row"><span class="method post">POST</span><strong>/api/tasks</strong><div>接收 JSON 请求体，校验 title 和 priority，返回固定 id=1、status=TODO 的演示结果。还不会保存。</div></div>
+          <div class="api-row"><span class="method get">GET</span><strong>/api/hello</strong><div>公开接口，返回纯文本 Hello, Spring Boot!。</div></div>
+          <div class="api-row"><span class="method get">GET</span><strong>/api/greet?name=小明</strong><div>公开接口，演示查询参数与 Map 自动转 JSON。</div></div>
+          <div class="api-row"><span class="method post">POST</span><strong>/api/auth/register</strong><div>公开接口。接收 username、password，BCrypt 哈希后写入 users；成功 201，短密码 400，重名 409。</div></div>
+          <div class="api-row"><span class="method post">POST</span><strong>/api/auth/login</strong><div>公开接口。校验密码，生成随机 Token 存入 Redis 12 小时，返回 Bearer Token 和用户信息；错误 401。</div></div>
+          <div class="api-row"><span class="method get">GET</span><strong>/api/auth/me</strong><div>需要 Token。Interceptor 从 Redis 找到当前用户编号并返回用户信息。</div></div>
+          <div class="api-row"><span class="method post">POST</span><strong>/api/auth/logout</strong><div>需要 Token。删除 Redis 中的登录凭证，返回 204，旧 Token 立即失效。</div></div>
+          <div class="api-row"><span class="method post">POST</span><strong>/api/tasks</strong><div>需要 Token。创建任务并写入当前用户的 user_id；自动生成 id，默认 TODO，成功会清除统计缓存。</div></div>
+          <div class="api-row"><span class="method get">GET</span><strong>/api/tasks</strong><div>需要 Token。只返回当前用户的任务；可加 ?status=TODO、DOING 或 DONE 筛选。</div></div>
+          <div class="api-row"><span class="method get">GET</span><strong>/api/tasks/stats</strong><div>需要 Token。返回当前用户 total、todo、doing、done；优先读 Redis 60 秒缓存。</div></div>
+          <div class="api-row"><span class="method get">GET</span><strong>/api/tasks/{id}</strong><div>需要 Token。按 id 和 user_id 同时匹配，查看自己的任务；他人任务或不存在的任务返回 404。</div></div>
+          <div class="api-row"><span class="method patch">PATCH</span><strong>/api/tasks/{id}/status</strong><div>需要 Token。只允许 TODO、DOING、DONE，校验归属，成功后清除统计缓存。</div></div>
+          <div class="api-row"><span class="method delete">DELETE</span><strong>/api/tasks/{id}</strong><div>需要 Token。只删除当前用户自己的任务，成功返回 204，同时清除统计缓存。</div></div>
         </div>
 
         <details class="lesson" id="lesson-test">
-          <summary><span class="lesson-id">API-01</span> 运行与接口测试命令</summary>
+          <summary><span class="lesson-id">API-01</span> 第一阶段教学测试记录（接入数据库前）</summary>
           <div class="lesson-body">
+            <div class="callout warn"><strong>历史记录：</strong>本段对应最早期的内存演示接口。现在任务接口都需要 Token，数据也已存入 MySQL。当前可用的测试顺序见“CACHE-02 完整联调命令”。</div>
             <p><strong>启动服务：</strong>在第一个 PowerShell 窗口运行，保持开启。</p>
             <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
 .\mvnw.cmd spring-boot:run</code></pre></div>
@@ -978,31 +997,820 @@ Invoke-RestMethod -Uri "http://localhost:8080/api/tasks" -Method Post -ContentTy
         <div class="callout warn"><strong>当前限制：</strong>POST /api/tasks 每次都返回固定 id=1，数据只在响应中返回，没有写入 MySQL；服务重启后不存在任务记录。这正是下一步要解决的问题。</div>
       </section>
 
+      <section id="persistence">
+        <div class="section-head"><h3>数据库持久化</h3><span>Docker Compose + MySQL + JdbcTemplate</span></div>
+        <div class="callout">第一阶段接口只在内存里返回演示数据。接入 MySQL 后，id 由数据库自增，数据写入 tasks 表，重启应用仍然存在。项目选择 JdbcTemplate 和显式 SQL，便于初学者看清每条语句在做什么。</div>
+
+        <details class="lesson" id="lesson-compose">
+          <summary><span class="lesson-id">SQL-01</span> compose.yaml 与 application.properties · 启动并连接依赖</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>Docker Compose 同时管理 MySQL 8.4 与 Redis 7.4。MySQL 数据放在命名卷 taskboard_mysql_data 中；Redis 开启 AOF 并放在 taskboard_redis_data 中。健康检查让 docker compose ps 能显示 healthy。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>services:
+  mysql:
+    image: mysql:8.4
+    container_name: taskboard-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: taskboard
+      MYSQL_USER: taskboard
+      MYSQL_PASSWORD: taskboard123
+    ports:
+      - "3306:3306"
+    volumes:
+      - taskboard_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: taskboard-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - taskboard_redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  taskboard_mysql_data:
+  taskboard_redis_data:</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>spring.application.name=team-task-board
+server.port=8080
+
+spring.datasource.url=jdbc:mysql://localhost:3306/taskboard?useUnicode=true&amp;characterEncoding=UTF-8&amp;serverTimezone=Asia/Shanghai&amp;allowPublicKeyRetrieval=true&amp;useSSL=false
+spring.datasource.username=taskboard
+spring.datasource.password=taskboard123
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+spring.sql.init.mode=always
+spring.sql.init.schema-locations=classpath:schema.sql
+
+spring.data.redis.host=localhost
+spring.data.redis.port=6379</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
+docker compose up -d
+docker compose ps
+docker compose exec redis redis-cli ping</code></pre></div>
+            <p>这些账号和密码仅用于本地学习。生产环境应通过环境变量或密钥管理注入，不应把真实密码提交到 Git。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-schema">
+          <summary><span class="lesson-id">SQL-02</span> schema.sql · users 与 tasks 表结构</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>Spring Boot 启动时执行 schema.sql。CREATE TABLE IF NOT EXISTS 保证重复启动不报错；AUTO_INCREMENT 负责生成主键，UNIQUE 防止用户名重复，外键保证每条任务都属于真实存在的用户。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>CREATE TABLE IF NOT EXISTS users (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_users_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS tasks (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    priority VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'TODO',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_tasks_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre></div>
+            <div class="callout warn"><strong>已有数据库的升级：</strong>CREATE TABLE IF NOT EXISTS 不会给旧表补列。已经存在旧版 tasks 表的本地数据库需要执行一次 db/manual/002_add_task_owner.sql，把最早的测试任务归给第一位注册用户，再添加 user_id 非空约束和外键。全新数据库直接使用上面的最新版 schema.sql。</div>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-repository">
+          <summary><span class="lesson-id">SQL-03</span> Task 与 TaskRepository · 用 JdbcTemplate 访问数据库</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>Task 是返回给接口层的 Java record。TaskRepository 用 PreparedStatement 绑定参数，防止 SQL 注入；GeneratedKeyHolder 取回 MySQL 自增 id；RowMapper 把查询结果的每一行翻译成 Task。所有读写都带 user_id 条件，实现用户数据隔离。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.model;
+
+public record Task(Long id, Long userId, String title, String priority, String status) {
+}</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.repository;
+
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+import com.example.taskboard.model.Task;
+import com.example.taskboard.model.TaskStats;
+
+@Repository
+public class TaskRepository {
+
+    private static final RowMapper&lt;Task&gt; TASK_ROW_MAPPER = (resultSet, rowNumber) -&gt;
+            new Task(
+                    resultSet.getLong("id"),
+                    resultSet.getLong("user_id"),
+                    resultSet.getString("title"),
+                    resultSet.getString("priority"),
+                    resultSet.getString("status"));
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public TaskRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public Task save(long userId, String title, String priority) {
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+
+        jdbcTemplate.update(connection -&gt; {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO tasks (user_id, title, priority, status) VALUES (?, ?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            statement.setLong(1, userId);
+            statement.setString(2, title);
+            statement.setString(3, priority);
+            statement.setString(4, "TODO");
+            return statement;
+        }, keyHolder);
+
+        Number generatedId = keyHolder.getKey();
+        if (generatedId == null) {
+            throw new IllegalStateException("数据库没有返回新任务编号");
+        }
+
+        return new Task(generatedId.longValue(), userId, title, priority, "TODO");
+    }
+
+    public List&lt;Task&gt; findAll(long userId, String status) {
+        if (status != null) {
+            return jdbcTemplate.query(
+                    "SELECT id, user_id, title, priority, status FROM tasks "
+                            + "WHERE user_id = ? AND status = ? ORDER BY id DESC",
+                    TASK_ROW_MAPPER,
+                    userId,
+                    status);
+        }
+        return jdbcTemplate.query(
+                "SELECT id, user_id, title, priority, status FROM tasks "
+                        + "WHERE user_id = ? ORDER BY id DESC",
+                TASK_ROW_MAPPER,
+                userId);
+    }
+
+    public Optional&lt;Task&gt; findById(long id, long userId) {
+        List&lt;Task&gt; tasks = jdbcTemplate.query(
+                "SELECT id, user_id, title, priority, status FROM tasks "
+                        + "WHERE id = ? AND user_id = ?",
+                TASK_ROW_MAPPER,
+                id,
+                userId);
+        return tasks.stream().findFirst();
+    }
+
+    public boolean updateStatus(long id, long userId, String status) {
+        int affectedRows = jdbcTemplate.update(
+                "UPDATE tasks SET status = ? WHERE id = ? AND user_id = ?",
+                status,
+                id,
+                userId);
+        return affectedRows &gt; 0;
+    }
+
+    public boolean deleteById(long id, long userId) {
+        int affectedRows = jdbcTemplate.update(
+                "DELETE FROM tasks WHERE id = ? AND user_id = ?",
+                id,
+                userId);
+        return affectedRows &gt; 0;
+    }
+
+    public TaskStats countByStatus(long userId) {
+        String sql = "SELECT COUNT(*) AS total, "
+                + "COALESCE(SUM(CASE WHEN status = 'TODO' THEN 1 ELSE 0 END), 0) AS todo, "
+                + "COALESCE(SUM(CASE WHEN status = 'DOING' THEN 1 ELSE 0 END), 0) AS doing, "
+                + "COALESCE(SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END), 0) AS done "
+                + "FROM tasks WHERE user_id = ?";
+        return jdbcTemplate.queryForObject(
+                sql,
+                (resultSet, rowNumber) -&gt; new TaskStats(
+                        resultSet.getLong("total"),
+                        resultSet.getLong("todo"),
+                        resultSet.getLong("doing"),
+                        resultSet.getLong("done")),
+                userId);
+    }
+}</code></pre></div>
+            <p>update 和 delete 的返回值 affectedRows 表示真正被修改或删除的行数。返回 0 时，Controller 会认为任务不存在或不属于当前用户，并返回 404。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-current-task-controller">
+          <summary><span class="lesson-id">SQL-04</span> 当前 TaskController · CRUD、归属、统计接口</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>这是接入 MySQL、Token 鉴权和 Redis 统计缓存后的当前版本。它从 request 中读取 AuthInterceptor 放入的 currentUserId，并把该编号传给 Repository。路径参数 {id} 是任务编号，@RequestParam 用于可选状态筛选。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.example.taskboard.dto.CreateTaskRequest;
+import com.example.taskboard.dto.UpdateTaskStatusRequest;
+import com.example.taskboard.model.Task;
+import com.example.taskboard.model.TaskStats;
+import com.example.taskboard.repository.TaskRepository;
+import com.example.taskboard.service.TaskStatsService;
+
+@RestController
+@RequestMapping("/api/tasks")
+public class TaskController {
+
+    private static final Set&lt;String&gt; ALLOWED_STATUSES =
+            Set.of("TODO", "DOING", "DONE");
+
+    private final TaskRepository taskRepository;
+    private final TaskStatsService taskStatsService;
+
+    public TaskController(
+            TaskRepository taskRepository,
+            TaskStatsService taskStatsService) {
+        this.taskRepository = taskRepository;
+        this.taskStatsService = taskStatsService;
+    }
+
+    @GetMapping
+    public List&lt;Task&gt; listTasks(
+            @RequestAttribute("currentUserId") Long userId,
+            @RequestParam(required = false) String status) {
+        String normalizedStatus = status == null || status.isBlank()
+                ? null
+                : normalizeStatus(status);
+        return taskRepository.findAll(userId, normalizedStatus);
+    }
+
+    @GetMapping("/stats")
+    public TaskStats getStats(
+            @RequestAttribute("currentUserId") Long userId) {
+        return taskStatsService.getStats(userId);
+    }
+
+    @GetMapping("/{id}")
+    public Task getTask(
+            @PathVariable long id,
+            @RequestAttribute("currentUserId") Long userId) {
+        return findTaskOrThrow(id, userId);
+    }
+
+    @PatchMapping("/{id}/status")
+    public Task updateTaskStatus(
+            @PathVariable long id,
+            @RequestAttribute("currentUserId") Long userId,
+            @RequestBody UpdateTaskStatusRequest request) {
+        String status = normalizeStatus(request.getStatus());
+
+        boolean updated = taskRepository.updateStatus(id, userId, status);
+        if (!updated) {
+            throw taskNotFound();
+        }
+        taskStatsService.evict(userId);
+        return findTaskOrThrow(id, userId);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity&lt;Void&gt; deleteTask(
+            @PathVariable long id,
+            @RequestAttribute("currentUserId") Long userId) {
+        boolean deleted = taskRepository.deleteById(id, userId);
+        if (!deleted) {
+            throw taskNotFound();
+        }
+        taskStatsService.evict(userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping
+    public Task createTask(
+            @RequestBody CreateTaskRequest request,
+            @RequestAttribute("currentUserId") Long userId) {
+        if (request.getTitle() == null || request.getTitle().isBlank()) {
+            throw new IllegalArgumentException("任务标题不能为空");
+        }
+
+        String priority = request.getPriority();
+        if (priority == null
+                || (!priority.equals("HIGH")
+                        &amp;&amp; !priority.equals("NORMAL")
+                        &amp;&amp; !priority.equals("LOW"))) {
+            throw new IllegalArgumentException("优先级只能是 HIGH、NORMAL 或 LOW");
+        }
+
+        String title = request.getTitle().trim();
+        Task task = taskRepository.save(userId, title, priority);
+        taskStatsService.evict(userId);
+        return task;
+    }
+
+    private Task findTaskOrThrow(long id, long userId) {
+        return taskRepository.findById(id, userId).orElseThrow(this::taskNotFound);
+    }
+
+    private ResponseStatusException taskNotFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "任务不存在");
+    }
+
+    private String normalizeStatus(String status) {
+        if (status == null) {
+            throw new IllegalArgumentException("状态不能为空");
+        }
+        String normalized = status.trim().toUpperCase(Locale.ROOT);
+        if (!ALLOWED_STATUSES.contains(normalized)) {
+            throw new IllegalArgumentException("状态只能是 TODO、DOING 或 DONE");
+        }
+        return normalized;
+    }
+}</code></pre></div>
+            <p>接口设计：GET 查询，POST 创建，PATCH 局部修改状态，DELETE 删除。创建成功当前返回 200；更严格的 REST 风格可使用 201 Created。删除成功返回 204 No Content。404 表示任务不存在或不属于当前用户，避免泄露其他用户的任务是否存在。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="security">
+        <div class="section-head"><h3>登录与鉴权</h3><span>BCrypt + Redis Token + Interceptor</span></div>
+        <div class="callout">注册把密码经过 BCrypt 单向哈希后存入 users；登录用 BCrypt.matches 验证明文。成功后生成随机 UUID Token，以 login:token:&lt;token&gt; 为键存入 Redis，值是 userId，TTL 为 12 小时（43200 秒）。受保护接口从 Authorization: Bearer &lt;token&gt; 读取凭证。</div>
+
+        <details class="lesson" id="lesson-auth-controller">
+          <summary><span class="lesson-id">AUTH-01</span> AuthController · 注册、登录、当前用户、退出</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>统一处理账号接口。/register 校验并哈希密码；/login 校验 Bcrypt 并签发 Token；/me 返回拦截器验证后的当前用户；/logout 立即撤销 Redis Token。返回的 User 只有 id 和 username，不包含 passwordHash。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>package com.example.taskboard.controller;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.example.taskboard.dto.LoginRequest;
+import com.example.taskboard.dto.LoginResponse;
+import com.example.taskboard.dto.RegisterRequest;
+import com.example.taskboard.model.User;
+import com.example.taskboard.model.UserAccount;
+import com.example.taskboard.repository.UserRepository;
+import com.example.taskboard.service.TokenService;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final UserRepository userRepository;
+    private final TokenService tokenService;
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    public AuthController(UserRepository userRepository, TokenService tokenService) {
+        this.userRepository = userRepository;
+        this.tokenService = tokenService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity&lt;User&gt; register(@RequestBody RegisterRequest request) {
+        if (request.getUsername() == null) {
+            throw new IllegalArgumentException("用户名不能为空");
+        }
+
+        String username = request.getUsername().trim().toLowerCase(Locale.ROOT);
+        if (!username.matches("[a-z0-9_]{3,20}")) {
+            throw new IllegalArgumentException("用户名需为 3 到 20 位字母、数字或下划线");
+        }
+
+        String password = request.getPassword();
+        if (password == null || password.length() &lt; 8) {
+            throw new IllegalArgumentException("密码至少需要 8 个字符");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length &gt; 72) {
+            throw new IllegalArgumentException("密码过长");
+        }
+
+        String passwordHash = passwordEncoder.encode(password);
+        User user = userRepository.save(username, passwordHash);
+        return ResponseEntity.status(HttpStatus.CREATED).body(user);
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(@RequestBody LoginRequest request) {
+        if (request.getUsername() == null || request.getPassword() == null) {
+            throw invalidCredentials();
+        }
+
+        String username = request.getUsername().trim().toLowerCase(Locale.ROOT);
+        UserAccount account = userRepository.findAccountByUsername(username)
+                .orElseThrow(this::invalidCredentials);
+
+        if (!passwordEncoder.matches(request.getPassword(), account.passwordHash())) {
+            throw invalidCredentials();
+        }
+
+        String token = tokenService.createToken(account.id());
+        User user = new User(account.id(), account.username());
+        return new LoginResponse(token, "Bearer", tokenService.getExpiresInSeconds(), user);
+    }
+
+    @GetMapping("/me")
+    public User currentUser(@RequestAttribute("currentUserId") Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(this::invalidCredentials);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity&lt;Void&gt; logout(
+            @RequestAttribute("currentToken") String token) {
+        tokenService.revokeToken(token);
+        return ResponseEntity.noContent().build();
+    }
+
+    private ResponseStatusException invalidCredentials() {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码错误");
+    }
+}</code></pre></div>
+            <p>登录失败统一返回“用户名或密码错误”，不告诉攻击者到底是账号不存在还是密码错误。BCrypt 哈希不可逆，登录使用 matches 比较，而不是解密数据库中的密码。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-user-repository">
+          <summary><span class="lesson-id">AUTH-02</span> UserRepository 与 DTO · 用户数据如何存取</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>UserRepository 插入用户并回查账号。UserAccount 只在后端内部用于登录，携带 passwordHash；返回给客户端的 User 不包含密码数据。LoginResponse 把 token、tokenType、过期秒数和 user 一起返回。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public record User(Long id, String username) {
+}
+
+public record UserAccount(Long id, String username, String passwordHash) {
+}
+
+public record LoginResponse(
+        String token,
+        String tokenType,
+        long expiresInSeconds,
+        User user) {
+}</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@Repository
+public class UserRepository {
+
+    private static final RowMapper&lt;UserAccount&gt; ACCOUNT_ROW_MAPPER = (resultSet, rowNumber) -&gt;
+            new UserAccount(
+                    resultSet.getLong("id"),
+                    resultSet.getString("username"),
+                    resultSet.getString("password_hash"));
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public UserRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public User save(String username, String passwordHash) {
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -&gt; {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            statement.setString(1, username);
+            statement.setString(2, passwordHash);
+            return statement;
+        }, keyHolder);
+
+        Number generatedId = keyHolder.getKey();
+        if (generatedId == null) {
+            throw new IllegalStateException("数据库没有返回新用户编号");
+        }
+        return new User(generatedId.longValue(), username);
+    }
+
+    public Optional&lt;UserAccount&gt; findAccountByUsername(String username) {
+        return jdbcTemplate.query(
+                "SELECT id, username, password_hash FROM users WHERE username = ?",
+                ACCOUNT_ROW_MAPPER,
+                username).stream().findFirst();
+    }
+
+    public Optional&lt;User&gt; findById(long id) {
+        return jdbcTemplate.query(
+                "SELECT id, username FROM users WHERE id = ?",
+                (resultSet, rowNumber) -&gt;
+                        new User(resultSet.getLong("id"), resultSet.getString("username")),
+                id).stream().findFirst();
+    }
+}</code></pre></div>
+            <p>上面的仓库代码保留核心方法，实际文件包含完整 import。数据库对 username 有唯一约束，重复注册会抛出 DuplicateKeyException。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-token-interceptor">
+          <summary><span class="lesson-id">AUTH-03</span> TokenService、AuthInterceptor、WebConfig · 从 Token 到当前用户</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>Token 是随机 UUID，本身不携带用户信息，只是 Redis 的查找键。Interceptor 在 Controller 之前执行，验证通过后把 currentUserId 和 currentToken 放进 request，Controller 用 @RequestAttribute 取出。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@Service
+public class TokenService {
+
+    private static final Duration TOKEN_TTL = Duration.ofHours(12);
+    private static final String KEY_PREFIX = "login:token:";
+
+    private final StringRedisTemplate redisTemplate;
+
+    public TokenService(StringRedisTemplate redisTemplate) {
+        this.redisTemplate = redisTemplate;
+    }
+
+    public String createToken(long userId) {
+        String token = UUID.randomUUID().toString();
+        redisTemplate.opsForValue().set(KEY_PREFIX + token, String.valueOf(userId), TOKEN_TTL);
+        return token;
+    }
+
+    public Optional&lt;Long&gt; findUserId(String token) {
+        String value = redisTemplate.opsForValue().get(KEY_PREFIX + token);
+        if (value == null) {
+            return Optional.empty();
+        }
+        return Optional.of(Long.valueOf(value));
+    }
+
+    public void revokeToken(String token) {
+        redisTemplate.delete(KEY_PREFIX + token);
+    }
+
+    public long getExpiresInSeconds() {
+        return TOKEN_TTL.toSeconds();
+    }
+}</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@Component
+public class AuthInterceptor implements HandlerInterceptor {
+
+    private final TokenService tokenService;
+
+    public AuthInterceptor(TokenService tokenService) {
+        this.tokenService = tokenService;
+    }
+
+    @Override
+    public boolean preHandle(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Object handler) {
+        String authorization = request.getHeader("Authorization");
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录");
+        }
+
+        String token = authorization.substring("Bearer ".length()).trim();
+        Long userId = tokenService.findUserId(token)
+                .orElseThrow(() -&gt; new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "登录已失效，请重新登录"));
+
+        request.setAttribute("currentUserId", userId);
+        request.setAttribute("currentToken", token);
+        return true;
+    }
+}</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@Configuration
+public class WebConfig implements WebMvcConfigurer {
+
+    private final AuthInterceptor authInterceptor;
+
+    public WebConfig(AuthInterceptor authInterceptor) {
+        this.authInterceptor = authInterceptor;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(authInterceptor)
+                .addPathPatterns(
+                        "/api/tasks",
+                        "/api/tasks/**",
+                        "/api/auth/logout",
+                        "/api/auth/me");
+    }
+}</code></pre></div>
+            <p>Redis TTL 返回正数表示剩余秒数，-1 表示没有设置过期时间，-2 表示键不存在。固定 12 小时会自然过期，logout 则让它立即失效。本阶段没有实现滑动续期。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-current-exceptions">
+          <summary><span class="lesson-id">AUTH-04</span> 当前 ApiExceptionHandler · 400 与 409</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>IllegalArgumentException 来自参数校验，映射为 HTTP 400；DuplicateKeyException 来自 users.username 唯一键冲突，映射为 HTTP 409 Conflict。401 与 404 由 ResponseStatusException 表示。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleIllegalArgument(
+            IllegalArgumentException exception) {
+        Map&lt;String, String&gt; body = Map.of("error", exception.getMessage());
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleDuplicateKey(
+            DuplicateKeyException exception) {
+        Map&lt;String, String&gt; body = Map.of("error", "用户名已存在");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+}</code></pre></div>
+            <p>本段保留核心注解与方法，完整文件还包含 Map、HttpStatus、ResponseEntity 等 import。</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="cache">
+        <div class="section-head"><h3>任务隔离、统计与缓存</h3><span>user_id + task:stats 缓存</span></div>
+        <div class="callout">鉴权解决“你是谁”，数据隔离解决“哪些数据属于你”。TaskRepository 的查询、更新、删除 SQL 全部同时带 id 与 user_id；统计缓存则采用 Cache Aside：读时先查缓存，未命中回源 MySQL 并写入缓存，写数据库后主动删除缓存。</div>
+
+        <details class="lesson" id="lesson-stats-service">
+          <summary><span class="lesson-id">CACHE-01</span> TaskStatsService · Redis Hash 统计缓存</summary>
+          <div class="lesson-body">
+            <p><strong>作用：</strong>每个用户有独立的 Redis Hash：task:stats:用户编号。Hash 中保存 total、todo、doing、done 四个字段，并设置 60 秒 TTL。任务新增、修改状态或删除后调用 evict 删除该键，下一次查询会重新执行 MySQL 聚合 SQL。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public record TaskStats(long total, long todo, long doing, long done) {
+}</code></pre></div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@Service
+public class TaskStatsService {
+
+    private static final Duration CACHE_TTL = Duration.ofSeconds(60);
+    private static final String KEY_PREFIX = "task:stats:";
+
+    private final TaskRepository taskRepository;
+    private final StringRedisTemplate redisTemplate;
+
+    public TaskStatsService(
+            TaskRepository taskRepository,
+            StringRedisTemplate redisTemplate) {
+        this.taskRepository = taskRepository;
+        this.redisTemplate = redisTemplate;
+    }
+
+    public TaskStats getStats(long userId) {
+        String key = KEY_PREFIX + userId;
+        Map&lt;Object, Object&gt; cached = redisTemplate.opsForHash().entries(key);
+        if (cached.size() == 4) {
+            return new TaskStats(
+                    Long.parseLong(cached.get("total").toString()),
+                    Long.parseLong(cached.get("todo").toString()),
+                    Long.parseLong(cached.get("doing").toString()),
+                    Long.parseLong(cached.get("done").toString()));
+        }
+
+        TaskStats stats = taskRepository.countByStatus(userId);
+        redisTemplate.opsForHash().putAll(key, Map.of(
+                "total", String.valueOf(stats.total()),
+                "todo", String.valueOf(stats.todo()),
+                "doing", String.valueOf(stats.doing()),
+                "done", String.valueOf(stats.done())));
+        redisTemplate.expire(key, CACHE_TTL);
+        return stats;
+    }
+
+    public void evict(long userId) {
+        redisTemplate.delete(KEY_PREFIX + userId);
+    }
+}</code></pre></div>
+            <p><strong>为什么用 Hash：</strong>统计有四个相关字段，Hash 可以把它们放在同一个键下，查看 TTL 和删除缓存都只需操作一个键。真实高并发系统还要考虑删除缓存与更新数据库之间的竞态，常用延迟双删、版本号或消息队列保证最终一致；当前项目先用主动删除 + 60 秒 TTL 控制陈旧时间。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>GET /api/tasks/stats
+→ Redis HGETALL task:stats:用户编号
+→ 命中：返回 total / todo / doing / done
+→ 未命中：MySQL COUNT + SUM(CASE WHEN ...)
+→ Redis HSET 四个字段 + EXPIRE 60 秒
+→ 返回统计
+
+POST / PATCH / DELETE 修改任务
+→ 先完成 MySQL 写入
+→ DEL task:stats:用户编号
+→ 下次统计读取重新计算</code></pre></div>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-cache-test">
+          <summary><span class="lesson-id">CACHE-02</span> 完整联调命令 · 从登录到缓存失效</summary>
+          <div class="lesson-body">
+            <p><strong>准备：</strong>保证 Docker 中 MySQL、Redis 正常，Spring Boot 已重新启动。下面命令在另一个 PowerShell 窗口执行。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
+
+docker compose up -d
+docker compose ps
+
+# 用户 A 登录，Token 保存在变量里
+$loginBody = '{"username":"alice_01","password":"secret123"}'
+$aliceLogin = Invoke-RestMethod -Uri "http://localhost:8080/api/auth/login" -Method Post -ContentType "application/json" -Body $loginBody
+
+$aliceHeaders = @{ Authorization = "Bearer $($aliceLogin.token)" }
+$aliceId = $aliceLogin.user.id</code></pre></div>
+            <p><strong>查看当前用户并创建任务：</strong></p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>Invoke-RestMethod "http://localhost:8080/api/auth/me" -Headers $aliceHeaders
+
+$taskBody = '{"title":"Cache invalidation test","priority":"NORMAL"}'
+Invoke-RestMethod -Uri "http://localhost:8080/api/tasks" -Method Post -Headers $aliceHeaders -ContentType "application/json" -Body $taskBody | ConvertTo-Json -Depth 5</code></pre></div>
+            <p><strong>筛选任务：</strong>只返回当前登录用户且状态为 DOING 的任务。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>Invoke-RestMethod "http://localhost:8080/api/tasks?status=DOING" -Headers $aliceHeaders | ConvertTo-Json -Depth 5</code></pre></div>
+            <p><strong>首次统计：</strong>缓存未命中，会查询 MySQL 并写入 Redis。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>Invoke-RestMethod "http://localhost:8080/api/tasks/stats" -Headers $aliceHeaders
+
+docker compose exec redis redis-cli HGETALL "task:stats:$aliceId"
+docker compose exec redis redis-cli TTL "task:stats:$aliceId"</code></pre></div>
+            <div class="output">total : ...
+todo  : ...
+doing : ...
+done  : ...
+
+Redis Hash:
+total / todo / doing / done
+TTL 为 1～60 的正数</div>
+            <p><strong>验证写操作让缓存失效：</strong>再创建一个任务，立刻查看 Redis 键是否还存在。创建任务时已经 DEL 缓存，所以应返回 0；再次请求统计，新任务会体现在 total 与 todo 中，Redis 键被重新写入。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>Invoke-RestMethod -Uri "http://localhost:8080/api/tasks" -Method Post -Headers $aliceHeaders -ContentType "application/json" -Body $taskBody | ConvertTo-Json -Depth 5
+
+docker compose exec redis redis-cli EXISTS "task:stats:$aliceId"
+
+Invoke-RestMethod "http://localhost:8080/api/tasks/stats" -Headers $aliceHeaders
+docker compose exec redis redis-cli TTL "task:stats:$aliceId"</code></pre></div>
+            <p><strong>提示：</strong>TTL 是键的剩余存活秒数。正数表示还剩多少秒；-1 表示键存在但未设置过期时间；-2 表示键不存在。Token 的 TTL 初始为 43200 秒，统计缓存初始为 60 秒，查询时会因时间流逝略小。</p>
+          </div>
+        </details>
+
+        <details class="lesson" id="lesson-authz-summary">
+          <summary><span class="lesson-id">CACHE-03</span> 面试时怎样解释权限、异常与一致性</summary>
+          <div class="lesson-body">
+            <ul>
+              <li><strong>认证 Authentication：</strong>登录证明你是谁，本项目用用户名密码换取 Redis Token。</li>
+              <li><strong>授权 Authorization：</strong>确认你能操作哪些数据，本项目在 SQL 中同时匹配 id 与 user_id。</li>
+              <li><strong>401 与 403：</strong>401 表示没有登录或 Token 无效；403 表示已识别身份但无权限。为避免泄露他人任务是否存在，本项目对他人的任务返回 404。</li>
+              <li><strong>400 / 404 / 409：</strong>400 是参数格式或值不合法，404 是任务不存在或不归属当前用户，409 是用户名唯一键冲突。</li>
+              <li><strong>BCrypt：</strong>同一个密码每次加盐后的哈希都不同，数据库泄露也不能直接还原密码；慢哈希增加暴力破解成本。</li>
+              <li><strong>缓存一致性：</strong>本项目写 MySQL 成功后删除 Redis 缓存，读缓存未命中再回源，并用 60 秒 TTL 限制极端竞态下的陈旧时间。</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
       <section id="roadmap">
         <div class="section-head"><h3>后续路线</h3><span>从演示接口走到可投递项目</span></div>
         <div class="card">
           <ol class="next-list">
-            <li><strong>Docker + MySQL：</strong>检查 WSL，安装并启动 Docker Desktop，用 Compose 启动 MySQL 8。</li>
-            <li><strong>数据持久化：</strong>创建 taskboard 数据库和 tasks 表，加入数据库连接与持久层，自动生成 id，查询任务列表。</li>
-            <li><strong>完整 CRUD：</strong>列表、详情、修改状态、删除、按状态筛选与统计，统一处理任务不存在等异常。</li>
-            <li><strong>用户与鉴权：</strong>注册、登录、密码加密、Token 与接口权限。</li>
-            <li><strong>Redis：</strong>缓存任务统计，任务变化时清理缓存。</li>
-            <li><strong>WebSocket：</strong>任务创建或状态改变时，向对应项目成员推送消息。</li>
-            <li><strong>Nginx：</strong>反向代理 /api，理解并验证负载均衡。</li>
-            <li><strong>Docker 与 Linux：</strong>容器化应用，Compose 编排，查看日志、端口、进程并排错。</li>
-            <li><strong>求职材料：</strong>README、架构图、接口示例、测试记录、AI 使用与验证记录、面试追问。</li>
+            <li><strong>WebSocket 实时通知：</strong>建立连接时验证 Token；任务创建、改状态、删除后向所属用户推送事件。</li>
+            <li><strong>Nginx：</strong>把外部请求反向代理到 Spring Boot，理解 /api 与 WebSocket 的转发，以及负载均衡基础。</li>
+            <li><strong>应用容器化：</strong>为 Spring Boot 编写 Dockerfile，用 Compose 同时编排 app、MySQL、Redis，配置启动依赖和健康检查。</li>
+            <li><strong>Linux 运维与排错：</strong>查看容器日志、进程、端口、环境变量，验证重启后数据卷仍然保留。</li>
+            <li><strong>自动化验证：</strong>增加 JUnit 测试或可重复的 API 冒烟测试脚本，覆盖注册、登录、任务归属和缓存失效。</li>
+            <li><strong>Git 与作品展示：</strong>分阶段提交，整理 README、架构图、接口测试、AI 使用与验证记录，推送到 GitHub/Gitee。</li>
+            <li><strong>面试化复盘：</strong>能解释一次请求、SQL、BCrypt、Bearer Token、Redis TTL、缓存一致性与 401/404 的取舍。</li>
           </ol>
         </div>
         <div class="card mt-16">
-          <h4>下一步的环境命令</h4>
+          <h4>当前已经跑通的核心请求</h4>
           <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>wsl --version
+POST /api/auth/login
+→ 查询 users → BCrypt 校验 → Token 写入 Redis
 
-# 如果 WSL 已可用，安装 Docker Desktop
-winget install --id Docker.DockerDesktop -e --source winget --accept-package-agreements --accept-source-agreements
+POST /api/tasks + Bearer Token
+→ AuthInterceptor 查 Redis → 得到 currentUserId
+→ TaskController 校验 → TaskRepository 写 MySQL
+→ 删除 Redis 中该用户的 task:stats 缓存
 
-# 安装完成后重新打开终端检查
-docker version</code></pre></div>
-          <p>如果 wsl --version 报错，可先运行 wsl --install --no-distribution，根据提示重启，再继续安装 Docker。</p>
+GET /api/tasks/stats + Bearer Token
+→ Redis Hash 命中则返回
+→ 未命中则 COUNT MySQL → 缓存 60 秒</code></pre></div>
+          <p>这三条链路已经把 Java、HTTP、MySQL、Redis、Docker、鉴权和缓存串在一起，也是面试时最值得重点讲清的部分。</p>
         </div>
       </section>
 
@@ -1010,7 +1818,7 @@ docker version</code></pre></div>
         <div class="section-head"><h3>接续提示</h3><span>在新对话中继续同一项目时可直接发送</span></div>
         <div class="card">
           <p>新对话如果与本项目使用同一个工作区，可以直接让它读取本 HTML 和相关源码。下面的文字可以复制作为开场：</p>
-          <div class="prompt-box" id="handoffText">请继续带我完成 D:\workspace\就业\team-task-board 的团队任务板项目。先读取 team-task-board/docs/learning-notes.html、README.md 和 src/main 下的源码，了解我已经学过的内容和当前进度。我的 Java 是零基础起步，目前已学变量、条件、方法、类、集合、异常，并跑通了 Spring Boot 的 GET、POST、JSON、参数校验。下一步原本是安装 Docker Desktop 和 MySQL，实现真正的数据持久化。请少讲旁支，每步直接给目标、需要新增或修改的代码、运行命令和预期结果；我会自己动手并把结果发给你。</div>
+          <div class="prompt-box" id="handoffText">请继续带我完成 D:\workspace\就业\team-task-board 的团队任务板项目。先读取 team-task-board/docs/learning-notes.html、README.md 和 src/main 下的最新源码，了解我已经学过的内容和当前进度。我是 Java 零基础起步，目前已完成 Java 基础、Spring Boot REST、JdbcTemplate + MySQL 任务 CRUD、BCrypt 注册登录、Redis Token 鉴权、任务按用户隔离、状态筛选和 Redis 统计缓存。下一步是 WebSocket 实时任务通知，之后做 Nginx、应用 Dockerfile、完整 Compose、测试和求职材料。请沿用先动手跑通、再解释关键原理的节奏，每步给出目标、完整代码、运行命令和预期结果；遇到我贴出的报错时先定位根因再修复。</div>
           <div class="hero-tools"><button class="btn primary" type="button" onclick="copyTextById('handoffText', this)">复制接续提示</button></div>
         </div>
       </section>

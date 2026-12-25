@@ -1,0 +1,1648 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>团队任务板 · Java 后端整体框架图解</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #617087;
+      --line: #dce4ef;
+      --navy: #101a2d;
+      --navy-2: #1b2942;
+      --teal: #087f75;
+      --teal-2: #16a394;
+      --teal-soft: #e6f6f3;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --amber: #a15c07;
+      --amber-soft: #fff3dc;
+      --purple: #6d3fc0;
+      --purple-soft: #f2ebff;
+      --red: #b4233c;
+      --red-soft: #ffedf0;
+      --code: #0f172a;
+      --shadow: 0 12px 34px rgba(23, 32, 51, .07);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+      line-height: 1.7;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    code { font-family: Consolas, "Cascadia Code", "Courier New", monospace; }
+
+    .shell { display: grid; grid-template-columns: 258px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 24px 16px 28px;
+      color: #dbe5f3; background: linear-gradient(180deg, #101a2d 0%, #14223a 100%);
+    }
+    .brand { padding: 0 9px 18px; border-bottom: 1px solid rgba(255,255,255,.1); }
+    .brand-mark {
+      width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #7ce8db, #37bfb1); color: #07322e; font-weight: 900; margin-bottom: 10px;
+    }
+    .brand h1 { margin: 0; color: #fff; font-size: 19px; }
+    .brand p { margin: 4px 0 0; color: #94a6be; font-size: 12px; }
+    .nav-title { margin: 18px 9px 7px; color: #7084a1; font-size: 11px; letter-spacing: .15em; font-weight: 800; }
+    .sidebar nav a {
+      display: flex; align-items: center; gap: 9px; padding: 8px 10px; margin: 2px 0;
+      color: #b7c5d9; border-radius: 9px; font-size: 13px; transition: .18s;
+    }
+    .sidebar nav a::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #536782; flex: 0 0 auto; }
+    .sidebar nav a:hover, .sidebar nav a.active { color: #fff; background: rgba(255,255,255,.08); }
+    .sidebar nav a.active::before { background: #5eead4; box-shadow: 0 0 0 4px rgba(94,234,212,.12); }
+    .side-note {
+      margin: 20px 7px 0; padding: 12px; border-radius: 11px; color: #9fb0c7;
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); font-size: 12px;
+    }
+    .side-note strong { display: block; color: #e0eafa; margin-bottom: 3px; }
+
+    main { min-width: 0; padding: 32px clamp(18px, 4vw, 56px) 80px; }
+    .hero {
+      position: relative; overflow: hidden; padding: clamp(25px, 4vw, 44px); margin-bottom: 24px;
+      border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow);
+      background: linear-gradient(135deg, #fff 0%, #ecf9f6 100%);
+    }
+    .hero::after {
+      content: "{ API }"; position: absolute; right: 26px; bottom: -27px; color: rgba(8,127,117,.06);
+      font: 900 96px/1 Consolas, monospace; pointer-events: none;
+    }
+    .eyebrow { color: var(--teal); font-size: 12px; font-weight: 900; letter-spacing: .12em; }
+    .hero h2 { margin: 8px 0 10px; font-size: clamp(28px, 4vw, 43px); line-height: 1.22; letter-spacing: -.02em; }
+    .hero p { max-width: 860px; margin: 0; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; position: relative; z-index: 1; }
+    .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .pill.done { color: #05655d; background: var(--teal-soft); }
+    .pill.wip { color: #885000; background: var(--amber-soft); }
+    .pill.next { color: #40506a; background: #e9eef5; }
+    .hero-tools { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 19px; position: relative; z-index: 2; }
+    .btn { padding: 8px 13px; border-radius: 9px; border: 1px solid #cbd6e4; background: #fff; color: #33425a; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn:hover { color: var(--teal); border-color: #77beb6; }
+    .btn.primary { color: #fff; background: var(--teal); border-color: var(--teal); }
+
+    section { scroll-margin-top: 20px; margin: 34px 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 14px; }
+    .section-head h3 { margin: 0; font-size: 25px; letter-spacing: -.015em; }
+    .section-head span { color: var(--muted); font-size: 13px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: 0 4px 16px rgba(23,32,51,.04); }
+    .card h4 { margin: 0 0 7px; font-size: 16px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card p + p { margin-top: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .mt-14 { margin-top: 14px; }
+    .mt-18 { margin-top: 18px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .callout { margin-top: 14px; padding: 13px 15px; border-left: 4px solid var(--teal); background: var(--teal-soft); color: #17524d; border-radius: 0 10px 10px 0; font-size: 14px; }
+    .callout.warn { border-left-color: #d48a21; background: var(--amber-soft); color: #744508; }
+    .callout.blue { border-left-color: var(--blue); background: var(--blue-soft); color: #254b9c; }
+    .callout strong { color: inherit; }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #425675; background: #edf2f8; }
+    .tag.teal { color: #07645c; background: var(--teal-soft); }
+    .tag.blue { color: #234dae; background: var(--blue-soft); }
+    .tag.amber { color: #855009; background: var(--amber-soft); }
+    .tag.purple { color: #5e35a9; background: var(--purple-soft); }
+
+    .arch-scroll, .mindmap-scroll, .er-scroll, .flow-scroll { overflow-x: auto; padding-bottom: 5px; }
+    .arch-map {
+      min-width: 960px; display: grid; grid-template-columns: 128px 55px 118px 55px minmax(315px, 1fr) 55px minmax(205px, .75fr);
+      gap: 6px; align-items: stretch;
+    }
+    .arch-col { display: flex; flex-direction: column; justify-content: center; gap: 9px; }
+    .arch-box {
+      position: relative; border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 14px 13px;
+      box-shadow: 0 4px 14px rgba(23,32,51,.04); min-height: 86px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .arch-box strong { font-size: 14px; }
+    .arch-box small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; line-height: 1.5; }
+    .arch-box.current { border-color: #6bc0b6; box-shadow: 0 0 0 3px rgba(8,127,117,.07); }
+    .arch-box.next { border-style: dashed; background: #fafcff; }
+    .arch-arrow { display: grid; place-items: center; text-align: center; color: #77879d; font-size: 11px; font-weight: 700; }
+    .arch-arrow b { display: block; color: #3f516b; font-size: 18px; line-height: 1; }
+    .app-stack { border: 2px solid #7bc6bd; border-radius: 16px; padding: 14px; background: #f6fcfb; }
+    .app-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 10px; font-weight: 900; color: #075e57; font-size: 12px; line-height: 1.4; }
+    .app-title > span:first-child { white-space: nowrap; }
+    .app-layers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .app-layer { background: #fff; border: 1px solid #cfe5e2; border-radius: 10px; padding: 9px 8px; text-align: center; }
+    .app-layer strong { display: block; font-size: 10.8px; }
+    .app-layer small { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.4; margin-top: 2px; }
+    .app-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .store-stack { display: flex; flex-direction: column; gap: 9px; }
+    .store-box { border-radius: 13px; padding: 12px 13px; border: 1px solid var(--line); background: #fff; }
+    .store-box strong { display: block; font-size: 13px; }
+    .store-box small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .store-box.mysql { border-left: 4px solid #2b6cb0; }
+    .store-box.redis { border-left: 4px solid #d23b3b; }
+    .store-box.ws { border-left: 4px solid var(--purple); }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -1px; }
+
+    .mindmap-shell { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .mindmap-grid { position: relative; min-width: 1000px; display: grid; grid-template-columns: minmax(335px, 1fr) 190px minmax(335px, 1fr); gap: 38px; align-items: center; padding: 12px 4px; }
+    .mind-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+    .mind-left, .mind-right { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+    .mind-center { position: relative; z-index: 1; }
+    .mind-root {
+      padding: 24px 18px; text-align: center; border-radius: 22px; color: #fff;
+      background: linear-gradient(145deg, #0e7f75, #075b55); box-shadow: 0 12px 25px rgba(8,127,117,.24);
+    }
+    .mind-root small { display: block; color: #bceee8; font-size: 11px; letter-spacing: .1em; }
+    .mind-root strong { display: block; font-size: 20px; margin: 5px 0 3px; }
+    .mind-root span { font-size: 11.5px; color: #d4f5f0; }
+    .mind-node { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 0; overflow: hidden; transition: .18s; }
+    .mind-node:hover { transform: translateY(-1px); border-color: #8cc8c1; }
+    .mind-node.active { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(8,127,117,.1); }
+    .branch-btn { width: 100%; border: 0; background: #f8fafc; text-align: left; display: flex; gap: 10px; align-items: center; padding: 11px 12px; cursor: pointer; color: var(--ink); }
+    .branch-btn .num { width: 27px; height: 27px; flex: 0 0 auto; border-radius: 8px; display: grid; place-items: center; font: 900 11px/1 Consolas, monospace; color: #fff; background: var(--teal); }
+    .branch-btn strong { display: block; font-size: 13px; }
+    .branch-btn small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .leaf-list { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 11px 10px; margin: 0; list-style: none; }
+    .leaf-list li { font-size: 10.5px; padding: 2px 7px; border-radius: 6px; background: #eef3f8; color: #4b5d76; }
+    .b-spring .num { background: var(--blue); }
+    .b-mysql .num { background: #2b6cb0; }
+    .b-auth .num { background: #a15c07; }
+    .b-redis .num { background: #c03838; }
+    .b-ws .num { background: var(--purple); }
+    .b-deploy .num { background: #475569; }
+    .b-eng .num { background: #0f766e; }
+    .mind-detail { margin-top: 14px; border: 1px solid #cfe5e2; background: #f5fbfa; border-radius: 14px; padding: 16px 18px; }
+    .mind-detail h4 { margin: 0 0 5px; font-size: 16px; color: #075e57; }
+    .mind-detail p { margin: 0; color: #40536b; font-size: 13.5px; }
+    .mind-detail .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 11px; }
+    .mind-detail .detail-cell { background: #fff; border: 1px solid #dbeae8; border-radius: 10px; padding: 10px 11px; }
+    .mind-detail .detail-cell b { display: block; color: #1c5d57; font-size: 11px; margin-bottom: 3px; }
+    .mind-detail .detail-cell span { display: block; color: #53657c; font-size: 12px; line-height: 1.55; }
+    .mind-detail a { display: inline-block; margin-top: 10px; color: var(--teal); font-weight: 800; font-size: 12.5px; }
+    .mind-detail a:hover { text-decoration: underline; }
+
+    .tree { margin: 0; padding: 16px 18px; background: #0f172a; color: #e5edf8; border-radius: 13px; overflow-x: auto; font: 12.5px/1.75 Consolas, "Cascadia Code", monospace; }
+    .code-wrap { position: relative; margin: 11px 0; }
+    pre { margin: 0; padding: 16px 17px; overflow-x: auto; color: #e5edf8; background: var(--code); border-radius: 12px; font: 12.5px/1.68 Consolas, "Cascadia Code", "Courier New", monospace; tab-size: 4; }
+    .copy-btn { position: absolute; top: 8px; right: 8px; z-index: 2; border: 1px solid rgba(255,255,255,.15); color: #c2cee0; background: rgba(255,255,255,.08); border-radius: 7px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+    .copy-btn:hover { color: #fff; }
+    p code, li code, td code, .card code.inline { padding: 1px 5px; border-radius: 5px; background: #edf2f8; color: #29415f; font-size: .92em; }
+    .output { margin: 9px 0 13px; padding: 11px 13px; border-radius: 10px; border: 1px solid #dce4ee; background: #f7f9fc; color: #34445b; white-space: pre-wrap; font: 12px/1.65 Consolas, "Microsoft YaHei", monospace; }
+    .output::before { content: "预期结果"; display: block; color: #7a889c; font: 800 10.5px/1.2 "Microsoft YaHei", sans-serif; margin-bottom: 4px; }
+
+    .layer-flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px; align-items: stretch; min-width: 900px; }
+    .flow-node { position: relative; border: 1px solid var(--line); border-radius: 13px; background: #fff; padding: 14px; }
+    .flow-node:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: #8291a6; font-weight: 900; }
+    .flow-node strong { display: block; font-size: 13px; }
+    .flow-node small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .layer-num { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-bottom: 6px; border-radius: 7px; background: var(--teal-soft); color: var(--teal); font-size: 11px; font-weight: 900; }
+    .dont { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .dont-item { padding: 11px 12px; border-radius: 11px; background: #f8fafc; border: 1px dashed #d4deea; font-size: 12.5px; color: #53637a; }
+    .dont-item b { color: #263a55; }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+    th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-size: 13px; }
+    th { background: #f5f8fc; color: #506077; font-size: 11.5px; letter-spacing: .03em; }
+    tr:last-child td { border-bottom: 0; }
+    .table-scroll { overflow-x: auto; }
+
+    .syntax-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .syntax-card { border: 1px solid var(--line); border-radius: 13px; background: #fff; padding: 15px; }
+    .syntax-card h4 { margin: 0 0 5px; font-size: 14px; }
+    .syntax-card p { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
+    .syntax-card pre { font-size: 11.5px; padding: 12px 13px; }
+    .mini-note { margin-top: 7px; padding: 7px 9px; border-radius: 8px; background: #f6f9fc; color: #506078; font-size: 11.5px; }
+
+    .endpoint-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .endpoint { border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; background: #fff; }
+    .endpoint b { font-size: 12.5px; }
+    .endpoint p { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; }
+    .method { display: inline-block; padding: 1px 7px; border-radius: 6px; font: 800 10.5px/1.65 Consolas, monospace; margin-right: 5px; }
+    .get { background: #dff5f1; color: #075d57; }
+    .post { background: #ffedcc; color: #7d4700; }
+    .patch { background: #e4edff; color: #1d4ed8; }
+    .delete { background: #ffe4e9; color: #9f1239; }
+
+    .er-diagram { min-width: 820px; display: grid; grid-template-columns: 1fr 190px 1fr; gap: 16px; align-items: center; }
+    .entity { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+    .entity-head { padding: 10px 13px; color: #fff; font-weight: 900; font-size: 13px; background: #204e83; }
+    .entity.tasks .entity-head { background: #0a7a70; }
+    .entity-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .entity-row:last-child { border-bottom: 0; }
+    .entity-row code { color: #1c416d; font-weight: 700; }
+    .entity-row span { color: var(--muted); font-size: 11px; }
+    .relation { text-align: center; color: #445875; font-size: 12px; }
+    .relation .line { display: flex; align-items: center; gap: 5px; margin: 8px 0; color: var(--teal); font-weight: 900; }
+    .relation .line::before, .relation .line::after { content: ""; height: 2px; background: var(--teal); flex: 1; }
+
+    .flow-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .seq-card h4 { display: flex; align-items: center; gap: 7px; }
+    .seq-card h4 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); }
+    .seq-card.auth h4 .dot { background: var(--amber); }
+    .steps { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; }
+    .steps li { position: relative; padding: 7px 0 7px 34px; color: #44536a; font-size: 12.5px; border-bottom: 1px dashed #e2e8f0; counter-increment: s; }
+    .steps li:last-child { border-bottom: 0; }
+    .steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 7px; background: #edf3f8; color: #34506f; font-weight: 900; font-size: 11px; }
+    .steps b { color: var(--ink); }
+    .key-table code { white-space: nowrap; }
+
+    .message-sample { background: #14213a; color: #d4e4f8; border-radius: 12px; padding: 14px 16px; overflow-x: auto; font: 12px/1.65 Consolas, monospace; }
+    .message-sample .k { color: #8ee7da; }
+    .message-sample .s { color: #ffd28c; }
+    .status-banner { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; }
+    .status-banner.wip { background: var(--amber-soft); color: #704509; border: 1px solid #f2d49e; }
+    .status-banner b { flex: 0 0 auto; }
+
+    .topology { min-width: 900px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px; align-items: stretch; }
+    .topo-box { border: 1px solid var(--line); border-radius: 13px; background: #fff; padding: 14px; position: relative; }
+    .topo-box:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: #7d8da3; font-weight: 900; }
+    .topo-box strong { display: block; font-size: 13px; }
+    .topo-box small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .topo-box.current { border-color: #75bfb5; background: #f7fcfb; }
+    .topo-box.next { border-style: dashed; }
+    .compose-map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .service { border-radius: 13px; border: 1px solid var(--line); padding: 13px; background: #fff; }
+    .service b { display: flex; justify-content: space-between; font-size: 13px; }
+    .service b span { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .service ul { margin: 8px 0 0; padding-left: 17px; color: var(--muted); font-size: 11.5px; line-height: 1.7; }
+
+    .qa-list { display: grid; gap: 10px; }
+    .qa { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+    .qa summary { cursor: pointer; padding: 12px 14px; font-weight: 800; font-size: 13.5px; list-style: none; display: flex; gap: 9px; align-items: flex-start; }
+    .qa summary::-webkit-details-marker { display: none; }
+    .qa summary::before { content: "Q"; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 7px; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; font-size: 11px; }
+    .qa[open] summary { border-bottom: 1px solid var(--line); }
+    .qa .answer { padding: 12px 14px 14px 45px; color: #47576e; font-size: 13px; }
+    .qa .answer p { margin: 0; }
+    .qa .answer p + p { margin-top: 7px; }
+
+    .checklist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
+    .checklist li { position: relative; padding-left: 25px; color: #45556d; font-size: 13px; }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 6px; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; font-size: 11px; font-weight: 900; }
+
+    .footer { margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--line); color: #7c899b; font-size: 12px; }
+
+    @media (max-width: 1000px) {
+      .shell { display: block; }
+      .sidebar { position: static; height: auto; padding: 15px 16px; }
+      .brand { display: flex; align-items: center; gap: 11px; padding-bottom: 11px; }
+      .brand-mark { margin: 0; }
+      .side-note, .nav-title { display: none; }
+      .sidebar nav { display: flex; gap: 3px; overflow-x: auto; padding-top: 7px; }
+      .sidebar nav a { white-space: nowrap; }
+      main { padding-top: 22px; }
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .grid-2, .grid-3, .grid-4, .syntax-grid, .flow-columns, .endpoint-grid, .dont, .compose-map { grid-template-columns: 1fr; }
+      .mind-detail .detail-grid { grid-template-columns: 1fr; }
+      .checklist { grid-template-columns: 1fr; }
+      .hero::after { display: none; }
+    }
+    @media print {
+      .sidebar, .hero-tools, .copy-btn { display: none !important; }
+      .shell { display: block; }
+      main { padding: 0; }
+      body { background: #fff; }
+      .card, .mindmap-shell { box-shadow: none; break-inside: avoid; }
+      section { break-inside: auto; }
+      .mindmap-scroll, .arch-scroll, .flow-scroll, .er-scroll { overflow: visible; }
+      .qa:not([open]) .answer { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">MAP</div>
+        <div>
+          <h1>Java 后端框架图</h1>
+          <p>团队任务板 · 从语法到部署</p>
+        </div>
+      </div>
+      <div class="nav-title">图解目录</div>
+      <nav id="toc">
+        <a href="#overview">01 一张图看懂全局</a>
+        <a href="#mindmap">02 交互思维导图</a>
+        <a href="#layers">03 分层与代码目录</a>
+        <a href="#java">04 Java 语法落点</a>
+        <a href="#spring">05 Spring Boot 与 REST</a>
+        <a href="#database">06 MySQL 与 JdbcTemplate</a>
+        <a href="#auth-cache">07 鉴权与 Redis 缓存</a>
+        <a href="#realtime">08 WebSocket 实时通知</a>
+        <a href="#deploy">09 Docker、Nginx 与部署</a>
+        <a href="#runbook">10 运行命令与排错</a>
+        <a href="#review">11 串联复盘与面试</a>
+      </nav>
+      <div class="side-note">
+        <strong>先看关系，再记语法</strong>
+        每个语法点都放回真实请求链路里，知道它“为什么出现”，比单独背概念更牢。
+      </div>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <div class="eyebrow">TEAM TASK BOARD · BACKEND MENTAL MODEL</div>
+        <h2>从一行 Java，到一条完整的后端请求</h2>
+        <p>这张图把已经学过的 Java 基础、Spring Boot、REST、JdbcTemplate、MySQL、BCrypt、Redis、Token 鉴权、用户隔离和统计缓存串成一套整体框架，并把正在推进的 WebSocket 与后面的 Nginx、Docker、测试放进同一张路线图。</p>
+        <div class="chips">
+          <span class="pill done">Java 基础</span>
+          <span class="pill done">REST + MySQL</span>
+          <span class="pill done">注册登录 + Redis Token</span>
+          <span class="pill done">用户隔离 + 统计缓存</span>
+          <span class="pill wip">WebSocket：已开始，待联调</span>
+          <span class="pill next">Nginx / 应用容器 / 测试</span>
+        </div>
+        <div class="hero-tools">
+          <button class="btn primary" id="expandAnswers" type="button">展开全部面试问答</button>
+          <button class="btn" onclick="window.print()" type="button">打印 / 导出 PDF</button>
+          <button class="btn" onclick="copyTree(this)" type="button">复制目录结构</button>
+        </div>
+      </header>
+
+      <section id="overview">
+        <div class="section-head"><h3>01 一张图看懂全局</h3><span>先知道每样东西站在哪一层</span></div>
+        <div class="card">
+          <p><strong>后端最重要的一句话：</strong>接收请求 → 确认你是谁 → 检查参数和权限 → 执行规则 → 读写 MySQL / Redis → 返回 JSON。WebSocket 把最后一步从“客户端来问”变成“服务端主动去推”。</p>
+          <div class="arch-scroll mt-14">
+            <div class="arch-map">
+              <div class="arch-col">
+                <div class="arch-box current"><strong>浏览器 / PowerShell</strong><small>发 HTTP 请求；带 <code>Authorization: Bearer Token</code>。以后也用于建立 WebSocket 长连接。</small></div>
+                <div class="arch-box current"><strong>JSON 数据</strong><small>请求体、响应体和 WebSocket 消息都常用 JSON 表示。</small></div>
+              </div>
+              <div class="arch-arrow"><span><b>→</b>HTTP / WS</span></div>
+              <div class="arch-col">
+                <div class="arch-box next"><strong>Nginx</strong><small>还没做。以后放在 80/443，把请求转发给 Spring Boot，并支持 WebSocket 升级。</small></div>
+              </div>
+              <div class="arch-arrow"><span><b>→</b>反向代理</span></div>
+              <div class="arch-col">
+                <div class="app-stack">
+                  <div class="app-title"><span>Spring Boot 应用 · Tomcat :8080</span><span class="pill done">已运行</span></div>
+                  <div class="app-layers">
+                    <div class="app-layer"><strong>Interceptor</strong><small>先验 Token<br>得到 userId</small></div>
+                    <div class="app-layer"><strong>Controller</strong><small>接 URL / JSON<br>校验输入</small></div>
+                    <div class="app-layer"><strong>Service</strong><small>业务规则<br>缓存 / 通知</small></div>
+                    <div class="app-layer"><strong>Repository</strong><small>写 SQL<br>映射对象</small></div>
+                  </div>
+                  <div class="app-notes"><span class="tag teal">Java 21</span><span class="tag teal">Spring Boot 4.2.1</span><span class="tag teal">JdbcTemplate</span><span class="tag amber">BCrypt</span><span class="tag purple">WebSocket（待联调）</span></div>
+                </div>
+              </div>
+              <div class="arch-arrow"><span><b>→</b>读写 / 推送</span></div>
+              <div class="arch-col">
+                <div class="store-stack">
+                  <div class="store-box mysql"><strong>MySQL :3306</strong><small>正式数据：users、tasks。重启也不丢。</small></div>
+                  <div class="store-box redis"><strong>Redis :6379</strong><small>临时状态：12 小时 Token、60 秒统计缓存。</small></div>
+                  <div class="store-box ws"><strong>WebSocket /ws/tasks</strong><small>服务端主动把任务事件推给当前用户。</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i style="background:#e6f6f3;border:1px solid #77bfb5"></i>已跑通</span>
+            <span><i style="background:#fff3dc;border:1px solid #e2b65f"></i>正在接入 / 待联调</span>
+            <span><i style="background:#f8fafc;border:1px dashed #9cadc2"></i>后续路线</span>
+            <span>Docker Compose 当前把 MySQL 和 Redis 跑在容器里；应用目前直接在本机 Maven 启动。</span>
+          </div>
+          <div class="callout warn"><strong>蓝图和当前代码有一个重要区别：</strong>README 的目标蓝图包含“项目、成员、项目内任务”；当前已经落地的是<strong>个人任务板</strong>：<code>tasks.user_id</code> 直接指向用户，还没有 <code>projects</code> 和 <code>project_members</code> 表。所以现有权限、统计、WebSocket 都按 <code>userId</code> 隔离。以后做多人协作，需要新增项目表和成员关系表，再把查询和推送范围从 <code>userId</code> 扩展到 <code>projectId</code>。</div>
+        </div>
+
+        <div class="grid-3 mt-14">
+          <div class="card"><h4>Java 是什么角色？</h4><p>编程语言和运行平台。你写的类、方法、集合、异常、注解最终都被编译成字节码，在 JVM 上运行；Spring Boot 也由 Java 类组成。</p><div class="tag-row"><span class="tag teal">语言</span><span class="tag teal">JDK / JVM</span></div></div>
+          <div class="card"><h4>Spring Boot 是什么角色？</h4><p>应用骨架和调度中心。它启动 Tomcat、扫描注解、管理对象、把 HTTP/JSON 转成 Java 方法调用，并自动配置数据库连接等组件。</p><div class="tag-row"><span class="tag blue">框架</span><span class="tag blue">Web 容器</span><span class="tag blue">依赖注入</span></div></div>
+          <div class="card"><h4>MySQL / Redis / Docker 呢？</h4><p>MySQL 负责持久化，Redis 负责快速临时数据，Docker Compose 负责把外部依赖按配置启动起来。它们都不是业务代码，但后端必须和它们协作。</p><div class="tag-row"><span class="tag purple">基础设施</span></div></div>
+        </div>
+      </section>
+
+      <section id="mindmap">
+        <div class="section-head"><h3>02 交互思维导图</h3><span>点击任一分支持，下面显示它在项目中的位置</span></div>
+        <div class="mindmap-shell">
+          <div class="mindmap-scroll">
+            <div class="mindmap-grid" id="mindCanvas">
+              <svg class="mind-svg" id="mindSvg" aria-hidden="true"></svg>
+              <div class="mind-left" id="mindLeft"></div>
+              <div class="mind-center">
+                <div class="mind-root">
+                  <small>CORE</small>
+                  <strong>团队任务板后端</strong>
+                  <span>一条请求穿过语言、框架、数据库和缓存</span>
+                </div>
+              </div>
+              <div class="mind-right" id="mindRight"></div>
+            </div>
+          </div>
+          <div class="mind-detail" id="mindDetail">
+            <h4>先选一个分支</h4>
+            <p>左侧是偏语言、数据和运行时的能力，右侧是偏 Web、业务、安全和交付的能力。中间的中心词不是另一门技术，而是所有分支共同服务的对象：一条从客户端到数据的请求链路。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="layers">
+        <div class="section-head"><h3>03 分层架构与代码目录</h3><span>知道每个类为什么存在、不该放什么</span></div>
+        <div class="card">
+          <h4>一次受保护请求的标准路线</h4>
+          <div class="flow-scroll mt-14">
+            <div class="layer-flow">
+              <div class="flow-node"><span class="layer-num">1</span><strong>HTTP 请求</strong><small>方法 + URL + Header + JSON；由 Tomcat 接收。</small></div>
+              <div class="flow-node"><span class="layer-num">2</span><strong>AuthInterceptor</strong><small>读 Bearer Token，查 Redis，把 userId 放进 request。</small></div>
+              <div class="flow-node"><span class="layer-num">3</span><strong>Controller</strong><small>映射 URL，取参数，做输入格式校验，决定 HTTP 状态码。</small></div>
+              <div class="flow-node"><span class="layer-num">4</span><strong>Service</strong><small>放可复用业务规则：统计缓存、实时通知；当前简单 CRUD 也直接调 Repository。</small></div>
+              <div class="flow-node"><span class="layer-num">5</span><strong>Repository + DB</strong><small>用 JdbcTemplate 执行 SQL，返回 Task / User / TaskStats 对象。</small></div>
+            </div>
+          </div>
+          <div class="callout"><strong>怎么记分层？</strong>Controller 管“怎么收发 HTTP”，Service 管“业务规则”，Repository 管“怎么读写数据库”。异常会沿调用链向外抛，最后由 <code>ApiExceptionHandler</code> 或 Spring 转成响应。</div>
+        </div>
+
+        <div class="grid-2 mt-14">
+          <div class="card">
+            <h4>项目目录树：初学者按这个顺序读</h4>
+            <pre class="tree" id="projectTree">team-task-board/
+├─ pom.xml                         Maven 依赖与插件
+├─ compose.yaml                   MySQL + Redis 容器
+├─ src/main/resources/
+│  ├─ application.properties      端口、MySQL、Redis 配置
+│  └─ schema.sql                  启动时建表
+└─ src/main/java/com/example/taskboard/
+   ├─ TeamTaskBoardApplication.java   程序入口
+   ├─ config/
+   │  ├─ WebConfig.java              REST 拦截器注册
+   │  └─ WebSocketConfig.java        WS 端点注册（待联调）
+   ├─ interceptor/
+   │  └─ AuthInterceptor.java        REST Token 检查
+   ├─ controller/
+   │  ├─ AuthController.java         注册 / 登录 / 我是谁 / 退出
+   │  ├─ TaskController.java         任务 CRUD / 筛选 / 统计
+   │  └─ ApiExceptionHandler.java    统一 400 / 409 等错误
+   ├─ dto/                           接收 JSON 的请求对象
+   ├─ model/                         Task / User / TaskStats / TaskEvent
+   ├─ repository/                    数据访问和 SQL
+   ├─ service/                       Token / 缓存 / 实时通知
+   └─ websocket/                     WS 鉴权与连接管理（待联调）</pre>
+          </div>
+          <div class="card">
+            <h4>每层典型的“该做 / 不该做”</h4>
+            <div class="dont">
+              <div class="dont-item"><b>Controller</b><br>该做：路径、参数、状态码。<br>少做：写复杂 SQL、拼缓存细节。</div>
+              <div class="dont-item"><b>Service</b><br>该做：业务规则、多个步骤编排。<br>少做：依赖 <code>HttpServletRequest</code>。</div>
+              <div class="dont-item"><b>Repository</b><br>该做：SQL、参数绑定、行映射。<br>少做：决定 HTTP 401/404。</div>
+              <div class="dont-item"><b>DTO</b><br>该做：描述请求 JSON。<br>少做：直接包含密码哈希等内部数据。</div>
+              <div class="dont-item"><b>Model</b><br>该做：在层间传递清晰数据。<br>少做：把复杂查询逻辑塞进字段。</div>
+              <div class="dont-item"><b>Config</b><br>该做：注册拦截器、WebSocket 等基础设施。<br>少做：放具体任务业务。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll mt-14">
+          <table>
+            <thead><tr><th>文件</th><th>核心职责</th><th>关键语法 / 技术</th><th>它和谁协作</th></tr></thead>
+            <tbody>
+              <tr><td><code>TeamTaskBoardApplication</code></td><td>启动 Spring 容器和 Tomcat</td><td><code>@SpringBootApplication</code>、<code>main</code></td><td>扫描同包及子包中的组件</td></tr>
+              <tr><td><code>AuthInterceptor</code></td><td>保护接口，把 Token 翻译成当前用户编号</td><td><code>HandlerInterceptor</code>、<code>request.setAttribute</code></td><td><code>TokenService</code> → Redis</td></tr>
+              <tr><td><code>AuthController</code></td><td>注册、登录、当前用户、退出</td><td><code>@PostMapping</code>、BCrypt、<code>ResponseEntity</code></td><td><code>UserRepository</code>、<code>TokenService</code></td></tr>
+              <tr><td><code>TaskController</code></td><td>任务增删改查、筛选、统计入口</td><td><code>@PathVariable</code>、<code>@RequestParam</code>、<code>@RequestBody</code></td><td><code>TaskRepository</code>、<code>TaskStatsService</code></td></tr>
+              <tr><td><code>TaskStatsService</code></td><td>Redis 命中就读缓存，未命中查 MySQL 再写缓存</td><td>Cache Aside、Hash、TTL</td><td><code>StringRedisTemplate</code>、<code>TaskRepository</code></td></tr>
+              <tr><td><code>TaskRepository</code></td><td>所有任务 SQL 都带 <code>user_id</code>，保证隔离</td><td><code>JdbcTemplate</code>、<code>PreparedStatement</code>、<code>RowMapper</code></td><td>MySQL <code>tasks</code> 表</td></tr>
+              <tr><td><code>UserRepository</code></td><td>写用户、按用户名查登录账号、按 id 查公开用户</td><td><code>GeneratedKeyHolder</code>、<code>Optional</code></td><td>MySQL <code>users</code> 表</td></tr>
+              <tr><td><code>WebSocket*</code>（待联调）</td><td>握手鉴权、按用户存连接、推送任务事件</td><td><code>HandshakeInterceptor</code>、<code>TextWebSocketHandler</code>、<code>ConcurrentHashMap</code></td><td><code>TokenService</code>、<code>TaskController</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="java">
+        <div class="section-head"><h3>04 Java 语法在项目中的落点</h3><span>不是孤立语法，每一块都在真实代码里出现</span></div>
+        <div class="syntax-grid">
+          <div class="syntax-card">
+            <h4>① 包、类、变量、方法</h4>
+            <p>Java 代码按包组织；类里可以有字段和方法。方法参数是输入，<code>return</code> 是输出。</p>
+            <pre><code>package com.example.taskboard.service;   // 所在包
+
+public class TokenService {
+    private static final Duration TOKEN_TTL = Duration.ofHours(12);
+    private final StringRedisTemplate redisTemplate;
+
+    public long getExpiresInSeconds() {
+        return TOKEN_TTL.toSeconds();
+    }
+}</code></pre>
+            <div class="mini-note"><code>private</code> 只在本类可见；<code>final</code> 表示引用不能再换；<code>static</code> 表示属于类本身。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>② 构造方法与依赖注入</h4>
+            <p>创建对象时执行构造方法。Spring 看见构造方法需要某类型对象，会自动把已管理的 Bean 传进来。</p>
+            <pre><code>@Service
+public class TaskStatsService {
+    private final TaskRepository taskRepository;
+    private final StringRedisTemplate redisTemplate;
+
+    public TaskStatsService(
+            TaskRepository taskRepository,
+            StringRedisTemplate redisTemplate) {
+        this.taskRepository = taskRepository;
+        this.redisTemplate = redisTemplate;
+    }
+}</code></pre>
+            <div class="mini-note">这就是依赖注入：类不自己 <code>new</code> 数据库工具，而是声明“我需要它”，由 Spring 装配。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>③ record：一行定义不可变数据</h4>
+            <p><code>record</code> 会自动生成构造方法、getter（名字就是字段名）以及 <code>equals/hashCode/toString</code>。</p>
+            <pre><code>public record Task(
+        Long id,
+        Long userId,
+        String title,
+        String priority,
+        String status) {
+}
+
+Task task = new Task(1L, 2L, "写文档", "HIGH", "TODO");
+String title = task.title();   // 注意：record 的访问器不是 getTitle()</code></pre>
+            <div class="mini-note">适合 <code>Task</code>、<code>TaskStats</code>、<code>LoginResponse</code> 这种“有字段、少有可变行为”的数据载体。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>④ 条件、逻辑运算与校验</h4>
+            <p>接口参数进入业务前先检查合法性，不合法就抛出 <code>IllegalArgumentException</code>。</p>
+            <pre><code>if (request.getTitle() == null || request.getTitle().isBlank()) {
+    throw new IllegalArgumentException("任务标题不能为空");
+}
+
+boolean badPriority = priority == null
+        || (!priority.equals("HIGH")
+                &amp;&amp; !priority.equals("NORMAL")
+                &amp;&amp; !priority.equals("LOW"));</code></pre>
+            <div class="mini-note"><code>||</code> 是或者，<code>&amp;&amp;</code> 是并且；字符串比较用 <code>equals</code>，不要用 <code>==</code>。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>⑤ List、Set、Map、泛型</h4>
+            <p>集合保存多个值；尖括号里的类型叫泛型，让编译器提前检查“里面放什么类型”。</p>
+            <pre><code>List&lt;Task&gt; tasks = taskRepository.findAll(userId, null);
+Set&lt;String&gt; allowed = Set.of("TODO", "DOING", "DONE");
+Map&lt;String, String&gt; body = Map.of("error", "状态不合法");
+
+for (Task task : tasks) {
+    System.out.println(task.title());
+}</code></pre>
+            <div class="mini-note"><code>List</code> 有序可重复，<code>Set</code> 不重复，<code>Map</code> 用键找值。返回 JSON 时，Spring 会把集合自动序列化。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>⑥ Optional、Lambda、方法引用</h4>
+            <p>查询可能没有结果时，用 <code>Optional</code> 明示“可能为空”，避免直接拿到 <code>null</code> 后崩溃。</p>
+            <pre><code>Optional&lt;UserAccount&gt; found =
+        userRepository.findAccountByUsername(username);
+
+UserAccount account = found.orElseThrow(this::invalidCredentials);
+
+return tasks.stream().findFirst();
+// tasks.stream() 把 List 变成流；findFirst() 返回 Optional</code></pre>
+            <div class="mini-note"><code>this::invalidCredentials</code> 是方法引用，等价于“如果没有值，就调用当前对象的这个方法生成异常”。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>⑦ 异常：throw 与 @ExceptionHandler</h4>
+            <p><code>throw</code> 把问题向上抛；全局异常处理器把不同异常翻译成不同 HTTP 状态码。</p>
+            <pre><code>if (!updated) {
+    throw new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "任务不存在");
+}
+
+@ExceptionHandler(IllegalArgumentException.class)
+public ResponseEntity&lt;Map&lt;String, String&gt;&gt;
+        handleIllegalArgument(IllegalArgumentException e) {
+    return ResponseEntity.badRequest()
+            .body(Map.of("error", e.getMessage()));
+}</code></pre>
+            <div class="mini-note">参数错误 → 400；未登录 → 401；任务不属于你 → 404；用户名重复 → 409。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>⑧ 注解：写在代码上的“标签”</h4>
+            <p>注解本身不执行逻辑，Spring 在启动或处理请求时读取标签，决定这个类/方法该怎么工作。</p>
+            <pre><code>@RestController                  // 这是处理 HTTP 的控制器
+@RequestMapping("/api/tasks")    // 公共路径前缀
+public class TaskController {
+    @GetMapping("/{id}")          // GET /api/tasks/{id}
+    public Task getTask(@PathVariable long id) { ... }
+}</code></pre>
+            <div class="mini-note">后面第 05 节会按“路由 / 取参数 / 注册对象 / 异常”把注解一次讲全。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>⑨ 继承与接口：扩展 Spring</h4>
+            <p><code>implements</code> 表示承诺实现接口规定的方法；<code>extends</code> 表示继承父类已有能力。</p>
+            <pre><code>@Component
+public class AuthInterceptor implements HandlerInterceptor {
+    @Override
+    public boolean preHandle(...) { ... }
+}
+
+public class TaskWebSocketHandler
+        extends TextWebSocketHandler {
+    @Override
+    public void afterConnectionEstablished(...) { ... }
+}</code></pre>
+            <div class="mini-note">框架提供“插槽”：你写一个类实现接口并加注解，Spring 就会在正确时机调用你的方法。</div>
+          </div>
+
+          <div class="syntax-card">
+            <h4>⑩ 并发容器与锁（WebSocket 阶段）</h4>
+            <p>多个浏览器可能同时连接，多个 HTTP 请求也可能同时推送事件，所以共享连接表要注意线程安全。</p>
+            <pre><code>Map&lt;Long, Set&lt;WebSocketSession&gt;&gt; sessions =
+        new ConcurrentHashMap&lt;&gt;();
+
+sessions.computeIfAbsent(userId,
+        id -&gt; ConcurrentHashMap.newKeySet()).add(session);
+
+synchronized (session) {
+    session.sendMessage(new TextMessage(payload));
+}</code></pre>
+            <div class="mini-note"><code>ConcurrentHashMap</code> 适合多线程并发读写；同一个 WebSocket 会话同一时刻只允许一个线程发送，所以加同步块。</div>
+          </div>
+        </div>
+
+        <div class="table-scroll mt-14">
+          <table>
+            <thead><tr><th>语法 / 关键字</th><th>项目里的真实例子</th><th>要记住的意思</th><th>新手易错点</th></tr></thead>
+            <tbody>
+              <tr><td><code>public / private</code></td><td><code>private final TaskRepository taskRepository</code></td><td>控制谁能访问</td><td>字段通常私有，方法按用途公开</td></tr>
+              <tr><td><code>static final</code></td><td><code>TOKEN_TTL</code>、<code>ALLOWED_STATUSES</code></td><td>类级常量</td><td>常量习惯全大写；业务实例状态不要随便 static</td></tr>
+              <tr><td><code>String.trim() / isBlank()</code></td><td>标题、用户名处理与判断</td><td>去掉首尾空格 / 判断是否只有空白</td><td><code>null.isBlank()</code> 会报错，先判断 <code>null</code></td></tr>
+              <tr><td><code>Locale.ROOT</code></td><td><code>toUpperCase(Locale.ROOT)</code></td><td>不依赖本机语言的转换</td><td>用默认 Locale 可能在不同地区行为不同</td></tr>
+              <tr><td><code>instanceof</code> 模式匹配</td><td><code>if (value instanceof Long userId)</code></td><td>判断类型并立即声明变量</td><td>WebSocket 属性用 <code>Map&lt;String,Object&gt;</code> 保存，取出要确认类型</td></tr>
+              <tr><td><code>try / catch / finally</code></td><td>WebSocket 发送失败时捕获异常、清理会话</td><td>处理不会沿常路返回的错误</td><td>不能吞异常，要记录日志并决定连接如何处理</td></tr>
+              <tr><td><code>@Override</code></td><td>拦截器、异常处理器、WebSocket 回调</td><td>明确表示重写父类/接口方法</td><td>方法签名写错时编译器会提醒</td></tr>
+              <tr><td><code>ResponseEntity&lt;T&gt;</code></td><td>201 创建用户、204 删除、400 错误体</td><td>同时控制状态码、响应头、响应体</td><td>直接返回对象一般得到 200；空响应用 <code>build()</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="spring">
+        <div class="section-head"><h3>05 Spring Boot 与 REST：URL 怎样变成一个 Java 方法</h3><span>注解、路由、参数、JSON、状态码一次串起来</span></div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>启动过程：main 之后发生什么</h4>
+            <ol class="steps">
+              <li><b>JVM 执行 <code>main</code>：</b>调用 <code>SpringApplication.run(TeamTaskBoardApplication.class, args)</code>。</li>
+              <li><b>创建 Spring 容器：</b>扫描启动类所在包 <code>com.example.taskboard</code> 及子包。</li>
+              <li><b>注册 Bean：</b>发现 <code>@RestController</code>、<code>@Service</code>、<code>@Repository</code>、<code>@Component</code>、<code>@Configuration</code>。</li>
+              <li><b>完成依赖注入：</b>按构造方法参数把 Repository、Service、Controller 串起来。</li>
+              <li><b>自动配置：</b>发现 MySQL、Redis、Web 依赖后创建数据源、<code>JdbcTemplate</code>、<code>StringRedisTemplate</code>、Jackson、Tomcat 等。</li>
+              <li><b>启动 Tomcat 与建表：</b>监听 8080；<code>schema.sql</code> 执行 <code>CREATE TABLE IF NOT EXISTS</code>。</li>
+              <li><b>等待请求：</b>看到 <code>Started TeamTaskBoardApplication</code> 表示启动成功。</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h4>REST 路由表：项目已经实现的接口</h4>
+            <div class="endpoint-grid">
+              <div class="endpoint"><b><span class="method post">POST</span>/api/auth/register</b><p>公开。创建用户，BCrypt 存密码；201 / 400 / 409。</p></div>
+              <div class="endpoint"><b><span class="method post">POST</span>/api/auth/login</b><p>公开。验证密码，Redis 存 Token；200 / 401。</p></div>
+              <div class="endpoint"><b><span class="method get">GET</span>/api/auth/me</b><p>需 Token。返回当前用户。</p></div>
+              <div class="endpoint"><b><span class="method post">POST</span>/api/auth/logout</b><p>需 Token。删除登录凭证并断开对应 WS；204。</p></div>
+              <div class="endpoint"><b><span class="method post">POST</span>/api/tasks</b><p>需 Token。创建任务，默认 TODO；200。</p></div>
+              <div class="endpoint"><b><span class="method get">GET</span>/api/tasks?status=DOING</b><p>需 Token。只查自己的任务，可按状态筛选；200。</p></div>
+              <div class="endpoint"><b><span class="method get">GET</span>/api/tasks/{id}</b><p>需 Token。按 id + userId 查；不存在或不是本人统一 404。</p></div>
+              <div class="endpoint"><b><span class="method patch">PATCH</span>/api/tasks/{id}/status</b><p>需 Token。只改状态，校验 TODO / DOING / DONE。</p></div>
+              <div class="endpoint"><b><span class="method delete">DELETE</span>/api/tasks/{id}</b><p>需 Token。删除自己的任务；204 / 404。</p></div>
+              <div class="endpoint"><b><span class="method get">GET</span>/api/tasks/stats</b><p>需 Token。读统计缓存；未命中查 MySQL 并缓存 60 秒。</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll mt-14">
+          <table>
+            <thead><tr><th>注解 / 类型</th><th>放在哪里</th><th>作用</th><th>对应代码</th></tr></thead>
+            <tbody>
+              <tr><td><code>@SpringBootApplication</code></td><td>启动类</td><td>组合启动配置、自动配置、组件扫描</td><td><code>TeamTaskBoardApplication</code></td></tr>
+              <tr><td><code>@RestController</code></td><td>Controller 类</td><td>这个类处理 HTTP，返回值直接写入响应体（JSON / 文本）</td><td><code>TaskController</code>、<code>AuthController</code></td></tr>
+              <tr><td><code>@RequestMapping("/api/tasks")</code></td><td>Controller 类</td><td>统一 URL 前缀</td><td>所有 <code>/api/tasks/**</code></td></tr>
+              <tr><td><code>@GetMapping / @PostMapping / @PatchMapping / @DeleteMapping</code></td><td>方法</td><td>限定 HTTP 方法和子路径</td><td>查询、创建、修改、删除</td></tr>
+              <tr><td><code>@RequestBody</code></td><td>方法参数</td><td>把请求 JSON 反序列化成 DTO</td><td><code>CreateTaskRequest</code>、<code>LoginRequest</code></td></tr>
+              <tr><td><code>@PathVariable</code></td><td>方法参数</td><td>取路径中的 <code>{id}</code></td><td><code>@PathVariable long id</code></td></tr>
+              <tr><td><code>@RequestParam</code></td><td>方法参数</td><td>取 <code>?status=DOING</code> 查询参数</td><td><code>listTasks(..., String status)</code></td></tr>
+              <tr><td><code>@RequestAttribute</code></td><td>方法参数</td><td>取拦截器放进 request 的值</td><td><code>@RequestAttribute("currentUserId") Long userId</code></td></tr>
+              <tr><td><code>@RestControllerAdvice</code> + <code>@ExceptionHandler</code></td><td>全局异常类</td><td>集中把异常映射为统一错误 JSON</td><td><code>ApiExceptionHandler</code></td></tr>
+              <tr><td><code>@Service / @Repository / @Component / @Configuration</code></td><td>业务、数据、通用组件、配置类</td><td>告诉 Spring“创建并管理这个对象”</td><td>Token、任务仓库、WS 处理器、Web 配置</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2 mt-14">
+          <div class="card">
+            <h4>Controller 代码怎样读</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@PostMapping("/{id}/status")
+public Task updateTaskStatus(
+        @PathVariable long id,
+        @RequestAttribute("currentUserId") Long userId,
+        @RequestBody UpdateTaskStatusRequest request) {
+
+    String status = normalizeStatus(request.getStatus());
+    boolean updated = taskRepository.updateStatus(id, userId, status);
+    if (!updated) {
+        throw taskNotFound();
+    }
+    Task task = findTaskOrThrow(id, userId);
+    taskStatsService.evict(userId);
+    taskRealtimeNotifier.taskStatusUpdated(userId, task);
+    return task;
+}</code></pre></div>
+            <p>URL：<code>PATCH /api/tasks/7/status</code>。Spring 取得 <code>id=7</code>、当前用户编号和 JSON 中的 <code>status</code>，方法只返回 <code>Task</code>，Spring 自动转成 JSON。返回对象没有包 <code>ResponseEntity</code> 时默认 HTTP 200。</p>
+          </div>
+          <div class="card">
+            <h4>DTO、Model、ResponseEntity 怎么选</h4>
+            <div class="table-scroll"><table>
+              <thead><tr><th>类型</th><th>用途</th><th>例子</th></tr></thead>
+              <tbody>
+                <tr><td>请求 DTO</td><td>承接客户端 JSON，可能带 setter</td><td><code>CreateTaskRequest</code>、<code>LoginRequest</code></td></tr>
+                <tr><td>领域/返回 Model</td><td>后端内部和响应都用的稳定数据形状</td><td><code>Task</code>、<code>User</code>、<code>TaskStats</code></td></tr>
+                <tr><td>内部账号 Model</td><td>只在后端查登录，含敏感哈希，不能直接返回</td><td><code>UserAccount</code></td></tr>
+                <tr><td><code>ResponseEntity&lt;T&gt;</code></td><td>需要明确控制状态码或空响应时</td><td>201 + User、204 无内容、400 + error</td></tr>
+              </tbody>
+            </table></div>
+            <div class="callout blue"><strong>JSON 只是文本格式：</strong>浏览器发来 <code>{"title":"学习"}</code>，Jackson 根据无参构造和 setter 把它变成 <code>CreateTaskRequest</code> 对象；返回时反过来把对象或 record 变成 JSON。</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="database">
+        <div class="section-head"><h3>06 MySQL 与 JdbcTemplate：数据怎样真正存下来</h3><span>从表关系、约束到一条 SQL 的旅程</span></div>
+        <div class="card">
+          <h4>当前数据库关系：一个用户拥有多条任务</h4>
+          <div class="er-scroll mt-14">
+            <div class="er-diagram">
+              <div class="entity users">
+                <div class="entity-head">users · 用户账号</div>
+                <div class="entity-row"><code>id BIGINT PK</code><span>自增主键</span></div>
+                <div class="entity-row"><code>username VARCHAR(50) UNIQUE</code><span>登录名，不能重复</span></div>
+                <div class="entity-row"><code>password_hash VARCHAR(100)</code><span>BCrypt 哈希，不存明文</span></div>
+                <div class="entity-row"><code>created_at TIMESTAMP</code><span>创建时间</span></div>
+              </div>
+              <div class="relation">
+                <strong>一个用户</strong>
+                <div class="line">1 ─────── N</div>
+                <span><code>tasks.user_id</code><br>外键指向 <code>users.id</code></span>
+              </div>
+              <div class="entity tasks">
+                <div class="entity-head">tasks · 任务</div>
+                <div class="entity-row"><code>id BIGINT PK</code><span>自增主键</span></div>
+                <div class="entity-row"><code>user_id BIGINT FK</code><span>属于哪个用户</span></div>
+                <div class="entity-row"><code>title VARCHAR(200)</code><span>任务标题</span></div>
+                <div class="entity-row"><code>priority VARCHAR(20)</code><span>HIGH / NORMAL / LOW</span></div>
+                <div class="entity-row"><code>status VARCHAR(20)</code><span>TODO / DOING / DONE</span></div>
+                <div class="entity-row"><code>created_at / updated_at</code><span>时间记录，更新时自动变化</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-3 mt-14">
+            <div class="card"><h4>主键 PRIMARY KEY</h4><p>唯一标识一行。MySQL 用 <code>AUTO_INCREMENT</code> 自动给新行编号，<code>GeneratedKeyHolder</code> 把这编号取回 Java。</p></div>
+            <div class="card"><h4>唯一键 UNIQUE</h4><p><code>uk_users_username</code> 防止重名。重复插入会抛 <code>DuplicateKeyException</code>，项目把它转成 HTTP 409。</p></div>
+            <div class="card"><h4>外键 FOREIGN KEY</h4><p><code>tasks.user_id</code> 必须指向真实用户。它保证数据关系完整，但“只能看自己的任务”仍要靠 SQL 中的 <code>user_id = ?</code>。</p></div>
+          </div>
+        </div>
+
+        <div class="flow-columns mt-14">
+          <div class="card">
+            <h4>JdbcTemplate 的一次写入旅程</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>public Task save(long userId, String title, String priority) {
+    KeyHolder keyHolder = new GeneratedKeyHolder();
+
+    jdbcTemplate.update(connection -&gt; {
+        PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO tasks (user_id, title, priority, status) "
+                + "VALUES (?, ?, ?, ?)",
+                Statement.RETURN_GENERATED_KEYS);
+        statement.setLong(1, userId);
+        statement.setString(2, title);
+        statement.setString(3, priority);
+        statement.setString(4, "TODO");
+        return statement;
+    }, keyHolder);
+
+    Number generatedId = keyHolder.getKey();
+    return new Task(generatedId.longValue(), userId,
+            title, priority, "TODO");
+}</code></pre></div>
+            <ol class="steps">
+              <li><b>准备 SQL：</b>问号 <code>?</code> 是占位符，不直接拼用户输入。</li>
+              <li><b>绑定参数：</b><code>PreparedStatement</code> 把值安全地放进占位符，降低 SQL 注入风险。</li>
+              <li><b>请求自增 id：</b><code>RETURN_GENERATED_KEYS</code> 让数据库返回新主键。</li>
+              <li><b>取回编号：</b><code>GeneratedKeyHolder</code> 保存主键，Java 用它创建返回对象。</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h4>JdbcTemplate 的一次查询旅程</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>private static final RowMapper&lt;Task&gt; TASK_ROW_MAPPER =
+        (resultSet, rowNumber) -&gt; new Task(
+                resultSet.getLong("id"),
+                resultSet.getLong("user_id"),
+                resultSet.getString("title"),
+                resultSet.getString("priority"),
+                resultSet.getString("status"));
+
+public Optional&lt;Task&gt; findById(long id, long userId) {
+    List&lt;Task&gt; tasks = jdbcTemplate.query(
+            "SELECT id, user_id, title, priority, status "
+                    + "FROM tasks WHERE id = ? AND user_id = ?",
+            TASK_ROW_MAPPER,
+            id,
+            userId);
+    return tasks.stream().findFirst();
+}</code></pre></div>
+            <ol class="steps">
+              <li><b>执行 SELECT：</b>同时匹配任务 id 和当前用户 id。</li>
+              <li><b>RowMapper 翻译每行：</b>从结果列取出字段，构造 Java <code>Task</code> record。</li>
+              <li><b>Java 得到 List：</b>可能 0 条或 1 条；<code>findFirst()</code> 变成 <code>Optional</code>。</li>
+              <li><b>Controller 决定响应：</b>有值就返回 JSON，没值就 404。他人的任务也表现为“没查到”，避免泄露存在性。</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="table-scroll mt-14">
+          <table>
+            <thead><tr><th>业务动作</th><th>SQL 核心</th><th>返回值怎么用</th><th>安全边界</th></tr></thead>
+            <tbody>
+              <tr><td>创建任务</td><td><code>INSERT INTO tasks (...) VALUES (?, ?, ?, ?)</code></td><td><code>KeyHolder</code> 取新 id，默认状态 TODO</td><td><code>user_id</code> 来自 Token，不信任客户端传入</td></tr>
+              <tr><td>查看全部 / 筛选</td><td><code>WHERE user_id = ? [AND status = ?] ORDER BY id DESC</code></td><td><code>List&lt;Task&gt;</code></td><td>始终带 <code>user_id</code></td></tr>
+              <tr><td>查看单条</td><td><code>WHERE id = ? AND user_id = ?</code></td><td><code>Optional&lt;Task&gt;</code></td><td>不能只按 <code>id</code> 查</td></tr>
+              <tr><td>改状态</td><td><code>UPDATE tasks SET status = ? WHERE id = ? AND user_id = ?</code></td><td><code>affectedRows &gt; 0</code></td><td>0 行受影响 → 404</td></tr>
+              <tr><td>删除</td><td><code>DELETE FROM tasks WHERE id = ? AND user_id = ?</code></td><td><code>affectedRows &gt; 0</code></td><td>0 行受影响 → 404</td></tr>
+              <tr><td>状态统计</td><td><code>COUNT(*) + SUM(CASE WHEN status = ... THEN 1 ELSE 0 END)</code></td><td><code>TaskStats(total, todo, doing, done)</code></td><td>按 <code>user_id</code> 聚合</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn mt-14"><strong>从“个人任务板”扩展到“团队项目”要改什么？</strong>未来需要新增 <code>projects(id, name, owner_id)</code> 和 <code>project_members(project_id, user_id)</code>，给 <code>tasks</code> 增加 <code>project_id</code>。查任务时先确认当前用户是项目成员，SQL 按 <code>project_id</code> 过滤；后端的 Controller、鉴权、DTO 和缓存键设计仍可复用，变化的是业务数据模型与授权 SQL。</div>
+      </section>
+
+      <section id="auth-cache">
+        <div class="section-head"><h3>07 鉴权与 Redis：先确认你是谁，再让热点数据更快</h3><span>认证、授权、Token、BCrypt、缓存一致性</span></div>
+        <div class="flow-columns">
+          <div class="card seq-card auth">
+            <h4><span class="dot"></span>注册与登录：密码不落明文</h4>
+            <ol class="steps">
+              <li><b>注册：</b>接收 <code>username</code>、<code>password</code> → 校验格式 → <code>BCryptPasswordEncoder.encode(password)</code>。</li>
+              <li><b>写 MySQL：</b><code>users.password_hash</code> 保存不可逆哈希。即使数据库泄露，也拿不到原始密码。</li>
+              <li><b>登录：</b>按用户名查 <code>UserAccount</code> → <code>passwordEncoder.matches(明文, 哈希)</code>。</li>
+              <li><b>发 Token：</b>生成随机 UUID，执行 Redis <code>SET login:token:&lt;token&gt; &lt;userId&gt; EX 43200</code>。</li>
+              <li><b>返回：</b><code>{token, tokenType:"Bearer", expiresInSeconds:43200, user:{id, username}}</code>。</li>
+            </ol>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>String token = UUID.randomUUID().toString();
+redisTemplate.opsForValue().set(
+        "login:token:" + token,
+        String.valueOf(userId),
+        Duration.ofHours(12));</code></pre></div>
+            <p class="small muted">失败统一提示“用户名或密码错误”：不告诉攻击者到底是账号不存在，还是密码错了。</p>
+          </div>
+
+          <div class="card seq-card">
+            <h4><span class="dot"></span>受保护请求：Token 怎样变成 userId</h4>
+            <ol class="steps">
+              <li><b>客户端带凭证：</b>请求头 <code>Authorization: Bearer &lt;token&gt;</code>。</li>
+              <li><b>Interceptor 先执行：</b>在 Controller 之前读取 Header，去掉开头 <code>Bearer </code>。</li>
+              <li><b>查 Redis：</b><code>GET login:token:&lt;token&gt;</code>。没有值 → 401“登录已失效”。</li>
+              <li><b>传递身份：</b><code>request.setAttribute("currentUserId", userId)</code>。</li>
+              <li><b>Controller 取身份：</b><code>@RequestAttribute("currentUserId") Long userId</code>；Repository 的 SQL 再按它隔离数据。</li>
+              <li><b>退出登录：</b><code>DEL login:token:&lt;token&gt;</code>，并关闭同一 Token 的 WebSocket 会话。</li>
+            </ol>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>String authorization = request.getHeader("Authorization");
+if (authorization == null || !authorization.startsWith("Bearer ")) {
+    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录");
+}
+String token = authorization.substring("Bearer ".length()).trim();
+Long userId = tokenService.findUserId(token)
+        .orElseThrow(() -&gt; new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED, "登录已失效，请重新登录"));
+request.setAttribute("currentUserId", userId);</code></pre></div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-14">
+          <div class="card">
+            <h4>Redis 里现在有哪些键</h4>
+            <div class="table-scroll"><table class="key-table">
+              <thead><tr><th>键</th><th>类型 / 值</th><th>TTL</th><th>谁写、谁读、谁删</th></tr></thead>
+              <tbody>
+                <tr><td><code>login:token:&lt;uuid&gt;</code></td><td>String → <code>userId</code></td><td>12 小时</td><td>登录写；Interceptor 读；退出删</td></tr>
+                <tr><td><code>task:stats:&lt;userId&gt;</code></td><td>Hash：total / todo / doing / done</td><td>60 秒</td><td>统计未命中时写；任务增改删时删</td></tr>
+              </tbody>
+            </table></div>
+            <div class="callout mt-14"><strong>TTL 是什么：</strong>键的剩余存活秒数。正数表示还能活多久，<code>-1</code> 是没有设置过期，<code>-2</code> 是键已经不存在。Token 用 12 小时自然过期；统计缓存用 60 秒兜底陈旧。</div>
+          </div>
+          <div class="card">
+            <h4>统计缓存的 Cache Aside 流程</h4>
+            <div class="flow-scroll">
+              <div class="layer-flow" style="grid-template-columns:repeat(4,1fr);min-width:680px">
+                <div class="flow-node"><strong>GET /tasks/stats</strong><small>请求进入 TaskStatsService</small></div>
+                <div class="flow-node"><strong>HGETALL 缓存</strong><small>看 Hash 是否有 4 个字段</small></div>
+                <div class="flow-node"><strong>命中</strong><small>直接拼 TaskStats 返回</small></div>
+                <div class="flow-node"><strong>未命中</strong><small>MySQL 聚合 → HSET + EXPIRE 60 秒</small></div>
+              </div>
+            </div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>Map&lt;Object, Object&gt; cached = redisTemplate.opsForHash().entries(key);
+if (cached.size() == 4) {
+    return new TaskStats(...); // 命中，不查 MySQL
+}
+TaskStats stats = taskRepository.countByStatus(userId);
+redisTemplate.opsForHash().putAll(key, Map.of(...));
+redisTemplate.expire(key, Duration.ofSeconds(60));
+return stats;</code></pre></div>
+            <p class="small muted">写操作顺序：先成功修改 MySQL → <code>DEL task:stats:userId</code> → 下次统计重新计算。极端并发下仍可能短暂读到旧值，所以再加 60 秒 TTL；高并发正式系统还会用延迟双删、版本号或消息队列。</p>
+          </div>
+        </div>
+
+        <div class="grid-3 mt-14">
+          <div class="card"><h4>Authentication 认证</h4><p>回答“你是谁”。本项目是登录成功后拿到 Token。</p></div>
+          <div class="card"><h4>Authorization 授权</h4><p>回答“你能操作哪条数据”。本项目在 SQL 中同时匹配 <code>id</code> 与 <code>user_id</code>。</p></div>
+          <div class="card"><h4>401、403、404 的取舍</h4><p>没登录或失效是 401；已登录但禁止操作是 403。为不泄露他人任务是否存在，本项目对他人的任务直接返回 404。</p></div>
+        </div>
+      </section>
+
+      <section id="realtime">
+        <div class="section-head"><h3>08 WebSocket 实时通知：把“来问”变成“主动推”</h3><span>HTTP 与长连接的区别、握手鉴权、按用户广播</span></div>
+        <div class="status-banner wip"><b>当前阶段：正在联调</b><span>源码骨架已经写入，但新增 WebSocket 依赖的下载/编译上次被中断，尚未完成实际连接验证。因此下方代码用于理解整体设计，不能当作已跑通结果；验证成功后再把进度标为完成。</span></div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>HTTP 与 WebSocket 的关系</h4>
+            <div class="table-scroll"><table>
+              <thead><tr><th>对比</th><th>HTTP REST</th><th>WebSocket</th></tr></thead>
+              <tbody>
+                <tr><td>谁先发起</td><td>每次都是客户端请求</td><td>先握手连接，之后服务端可主动发消息</td></tr>
+                <tr><td>适合</td><td>增删改查、一次性查询</td><td>实时任务变化、聊天、通知</td></tr>
+                <tr><td>身份凭证</td><td><code>Authorization</code> 请求头</td><td>握手时校验；浏览器原生 API 不能自定义 Header，所以可用 <code>?token=</code></td></tr>
+                <tr><td>消息格式</td><td>JSON 请求 / 响应</td><td>文本帧里放 JSON 事件</td></tr>
+              </tbody>
+            </table></div>
+            <div class="callout blue"><strong>两者使用同一套用户编号：</strong>登录 Token 在 Redis 里的值就是 <code>userId</code>。REST 写任务时知道 userId，WebSocket 连接也保存 userId，因此后者能从“按用户分组的连接表”中找到该用户的所有页面。</div>
+          </div>
+          <div class="card">
+            <h4>一次任务变更的推送路线</h4>
+            <ol class="steps">
+              <li><b>建立连接：</b>客户端发起 <code>WS /ws/tasks?token=...</code>，由 <code>WebSocketConfig</code> 路由。</li>
+              <li><b>握手鉴权：</b><code>WebSocketAuthInterceptor</code> 调 <code>TokenService</code> 查 Redis；无效直接 401，不升级连接。</li>
+              <li><b>登记会话：</b><code>TaskWebSocketHandler</code> 按 userId 把 <code>WebSocketSession</code> 放进 <code>sessionsByUserId</code>。</li>
+              <li><b>REST 修改任务：</b>Controller 成功写 MySQL、清统计缓存后调用 <code>TaskRealtimeNotifier</code>。</li>
+              <li><b>组装事件并发送：</b>生成 <code>TaskEvent</code>，序列化为 JSON，只发给这个 userId 打开的会话。</li>
+              <li><b>连接关闭 / 退出：</b>从集合移除；logout 还会按 Token 主动关闭对应连接。</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="arch-scroll card mt-14" style="padding:18px">
+          <div class="topology">
+            <div class="topo-box current"><strong>浏览器 / WS 客户端</strong><small>ws://localhost:8080/ws/tasks?token=UUID</small></div>
+            <div class="topo-box current"><strong>HandshakeInterceptor</strong><small>解析 Token → 查 Redis → 写入 attributes；失败 401</small></div>
+            <div class="topo-box current"><strong>WebSocketConfig</strong><small>把 /ws/tasks 绑定到 TaskWebSocketHandler</small></div>
+            <div class="topo-box current"><strong>TaskWebSocketHandler</strong><small>Map&lt;userId, Set&lt;session&gt;&gt; 保存在线连接</small></div>
+            <div class="topo-box current"><strong>TaskRealtimeNotifier</strong><small>把创建 / 改状态 / 删除封装成事件</small></div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-14">
+          <div class="card">
+            <h4>事件协议：客户端收到什么</h4>
+            <div class="message-sample">{
+  <span class="k">"type"</span>: <span class="s">"TASK_CREATED"</span>,
+  <span class="k">"task"</span>: {
+    <span class="k">"id"</span>: 12,
+    <span class="k">"userId"</span>: 3,
+    <span class="k">"title"</span>: <span class="s">"写联调文档"</span>,
+    <span class="k">"priority"</span>: <span class="s">"NORMAL"</span>,
+    <span class="k">"status"</span>: <span class="s">"TODO"</span>
+  },
+  <span class="k">"occurredAt"</span>: <span class="s">"2026-12-25T09:30:00Z"</span>
+}</div>
+            <div class="tag-row"><span class="tag purple">TASK_CREATED</span><span class="tag purple">TASK_STATUS_UPDATED</span><span class="tag purple">TASK_DELETED</span></div>
+            <p class="mt-14">删除事件带的是<strong>被删前的任务快照</strong>，客户端才知道删了哪一条、标题是什么。通知发生在数据库操作成功之后，任务失败时不会发事件。</p>
+          </div>
+          <div class="card">
+            <h4>WebSocket 关键语法落点</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>@Configuration
+@EnableWebSocket
+public class WebSocketConfig implements WebSocketConfigurer {
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        registry.addHandler(taskWebSocketHandler, "/ws/tasks")
+                .addInterceptors(webSocketAuthInterceptor);
+    }
+}
+
+@Component
+public class WebSocketAuthInterceptor
+        implements HandshakeInterceptor {
+    public boolean beforeHandshake(..., Map&lt;String,Object&gt; attributes) {
+        Optional&lt;Long&gt; userId = tokenService.findUserId(token);
+        if (userId.isEmpty()) { return false; }
+        attributes.put("currentUserId", userId.get());
+        return true;
+    }
+}</code></pre></div>
+            <div class="callout warn"><strong>为什么浏览器用 query token：</strong>浏览器原生 <code>new WebSocket(url)</code> 不能设置 <code>Authorization</code> 请求头。Query Token 容易实现，但可能出现在代理/访问日志里，正式项目常用短时一次性票据、Cookie 或子协议。当前项目是本地学习版，后续接入 Nginx 时也要注意日志不要记录 query。</div>
+          </div>
+        </div>
+        <div class="callout warn mt-14"><strong>从 userId 升级到 projectId：</strong>等表里真的出现项目与成员关系后，<code>sessionsByUserId</code> 应改成“项目房间”或“按 userId + projectId 索引”；任务变化时查询项目成员，再向所有成员连接推送。当前还没有成员表，所以只向任务所属用户本人推送，范围与现有 SQL 权限一致。</div>
+      </section>
+
+      <section id="deploy">
+        <div class="section-head"><h3>09 Docker、Nginx 与部署：代码怎样变成可访问的服务</h3><span>当前已有什么、后面还要补什么</span></div>
+        <div class="card">
+          <h4>目标部署拓扑</h4>
+          <div class="flow-scroll mt-14">
+            <div class="topology">
+              <div class="topo-box"><strong>浏览器 / 客户端</strong><small>访问 <code>http://服务器</code> 或 HTTPS；WS 也访问同一个域名。</small></div>
+              <div class="topo-box next"><strong>Nginx</strong><small>后续添加：80/443 入口；<code>/api</code> 转发 REST，<code>/ws</code> 转发 WebSocket 升级。</small></div>
+              <div class="topo-box next"><strong>app 容器</strong><small>后续添加 Dockerfile：JDK 21 运行 Spring Boot jar，容器内端口 8080。</small></div>
+              <div class="topo-box current"><strong>mysql 容器</strong><small>当前已有：3306，命名卷持久化 <code>/var/lib/mysql</code>。</small></div>
+              <div class="topo-box current"><strong>redis 容器</strong><small>当前已有：6379，AOF 持久化，命名卷保存 <code>/data</code>。</small></div>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i style="background:#e6f6f3;border:1px solid #77bfb5"></i>已存在</span>
+            <span><i style="background:#f8fafc;border:1px dashed #9cadc2"></i>后续添加</span>
+            <span>同一 Docker 网络里，应用用服务名 <code>mysql:3306</code>、<code>redis:6379</code> 访问依赖，不再用 <code>localhost</code>。</span>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-14">
+          <div class="card">
+            <h4>Compose 在团队任务板里管什么</h4>
+            <div class="compose-map">
+              <div class="service"><b>mysql <span>已配置</span></b><ul><li>镜像：<code>mysql:8.4</code></li><li>端口：<code>3306:3306</code></li><li>环境变量：库名、用户、密码</li><li>卷：数据库文件持久化</li><li>健康检查：<code>mysqladmin ping</code></li></ul></div>
+              <div class="service"><b>redis <span>已配置</span></b><ul><li>镜像：<code>redis:7.4-alpine</code></li><li>端口：<code>6379:6379</code></li><li>命令：开启 AOF</li><li>卷：AOF 文件持久化</li><li>健康检查：<code>redis-cli ping</code></li></ul></div>
+              <div class="service"><b>app <span>后续添加</span></b><ul><li>由 Dockerfile 构建</li><li>依赖 mysql / redis 健康</li><li>环境变量覆盖数据库地址</li><li>映射或仅供 Nginx 访问</li><li>启动日志可 <code>docker compose logs</code> 查看</li></ul></div>
+            </div>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>services:
+  mysql:
+    image: mysql:8.4
+    ports:
+      - "3306:3306"              # 宿主机端口:容器端口
+    environment:
+      MYSQL_DATABASE: taskboard
+    volumes:
+      - taskboard_mysql_data:/var/lib/mysql
+
+volumes:
+  taskboard_mysql_data:          # 命名卷，docker compose down 后仍保留</code></pre></div>
+          </div>
+          <div class="card">
+            <h4>后续两个部署文件的样子（现在先理解）</h4>
+            <p><strong>Dockerfile：</strong>把源码构建成 jar，再放进只有 JRE 的运行镜像。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code># 阶段 1：用 Maven + JDK 21 打包
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn -q -DskipTests package
+
+# 阶段 2：只带 JRE 和 jar 运行
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre></div>
+            <p class="mt-14"><strong>Nginx：</strong>把外部请求转到应用，每行都有明确目的。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>location /api/ {
+    proxy_pass http://app:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+
+location /ws/ {
+    proxy_pass http://app:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+}</code></pre></div>
+            <p class="small muted">WebSocket 的特殊点：HTTP 要升级为长连接，所以必须转发 <code>Upgrade</code> 与 <code>Connection</code> 头，并使用 HTTP/1.1。</p>
+          </div>
+        </div>
+
+        <div class="card mt-14">
+          <h4>学习路线不是并列清单，而是一条依赖链</h4>
+          <div class="flow-scroll mt-14">
+            <div class="layer-flow" style="grid-template-columns:repeat(6,1fr);min-width:1110px">
+              <div class="flow-node"><strong>Java 基础</strong><small>变量、类、集合、异常、注解</small></div>
+              <div class="flow-node"><strong>Spring Boot REST</strong><small>Controller、DTO、JSON、校验</small></div>
+              <div class="flow-node"><strong>MySQL + JDBC</strong><small>表、SQL、持久化、隔离</small></div>
+              <div class="flow-node"><strong>登录 + Redis</strong><small>BCrypt、Token、Interceptor</small></div>
+              <div class="flow-node"><strong>WebSocket</strong><small>长连接、事件、实时推送</small></div>
+              <div class="flow-node"><strong>交付</strong><small>Nginx、Docker、测试、文档</small></div>
+            </div>
+          </div>
+          <div class="table-scroll mt-14"><table>
+            <thead><tr><th>阶段</th><th>状态</th><th>最关键产出</th><th>下一步为什么依赖它</th></tr></thead>
+            <tbody>
+              <tr><td>M0–M2 Java 与 REST</td><td><span class="pill done">已完成</span></td><td>能写类、方法、集合、异常和 HTTP 接口</td><td>后面所有框架代码都是这些语法组合</td></tr>
+              <tr><td>M3 MySQL</td><td><span class="pill done">已完成</span></td><td>JdbcTemplate 持久化任务与用户表</td><td>鉴权需要用户，缓存需要数据源</td></tr>
+              <tr><td>M4–M6 鉴权、隔离、缓存</td><td><span class="pill done">核心版完成</span></td><td>Token → userId → SQL 隔离 + 统计缓存</td><td>实时通知也要复用 Token 与 userId</td></tr>
+              <tr><td>M7 WebSocket</td><td><span class="pill wip">正在做</span></td><td>握手鉴权 + 按用户推送任务事件</td><td>Nginx 配好后才能验证经代理的 WebSocket</td></tr>
+              <tr><td>M8–M9 部署</td><td><span class="pill next">待开始</span></td><td>Nginx + Dockerfile + 完整 Compose</td><td>容器化后需要自动化测试与日志排错</td></tr>
+              <tr><td>M10 求职化</td><td><span class="pill next">待开始</span></td><td>自动化测试、接口文档、架构图、面试复盘</td><td>把“做过”变成能展示、能解释的成果</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section id="runbook">
+        <div class="section-head"><h3>10 运行命令与排错：每一步检查什么</h3><span>命令可直接复制到 PowerShell</span></div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>① 启动外部依赖与应用</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
+
+docker compose up -d
+docker compose ps
+docker compose exec redis redis-cli ping
+
+# 在第一个窗口保持运行；修改 Java 后 Ctrl+C 再重启
+.\mvnw.cmd spring-boot:run</code></pre></div>
+            <div class="output">MySQL、Redis 状态为 running / healthy
+Redis 返回 PONG
+日志出现：Started TeamTaskBoardApplication
+Tomcat started on port 8080</div>
+            <p class="small muted">当前 Compose 只包含 mysql 和 redis；Spring Boot 直接在宿主机运行，所以配置里连接的是 <code>localhost</code>。</p>
+          </div>
+          <div class="card">
+            <h4>② 注册、登录并保存 Token</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
+$base = "http://localhost:8080"
+
+# 新用户名只需注册一次；重复执行会得到预期的 409
+$regBody = '{"username":"map_user_01","password":"secret123"}'
+Invoke-RestMethod -Uri "$base/api/auth/register" -Method Post `
+  -ContentType "application/json" -Body $regBody
+
+$loginBody = '{"username":"map_user_01","password":"secret123"}'
+$login = Invoke-RestMethod -Uri "$base/api/auth/login" -Method Post `
+  -ContentType "application/json" -Body $loginBody
+$headers = @{ Authorization = "Bearer $($login.token)" }
+$login | ConvertTo-Json -Depth 5</code></pre></div>
+            <div class="output">token            : 一个 UUID
+tokenType        : Bearer
+expiresInSeconds : 43200
+user             : { id, username }</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-14">
+          <div class="card">
+            <h4>③ 创建、改状态、统计、删除任务</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>$taskBody = '{"title":"理解完整请求链路","priority":"HIGH"}'
+$task = Invoke-RestMethod -Uri "$base/api/tasks" -Method Post `
+  -Headers $headers -ContentType "application/json" -Body $taskBody
+$task | ConvertTo-Json -Depth 5
+
+$statusBody = '{"status":"DOING"}'
+Invoke-RestMethod -Uri "$base/api/tasks/$($task.id)/status" `
+  -Method Patch -Headers $headers `
+  -ContentType "application/json" -Body $statusBody | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod "$base/api/tasks?status=DOING" -Headers $headers `
+  | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod "$base/api/tasks/stats" -Headers $headers
+Invoke-RestMethod -Uri "$base/api/tasks/$($task.id)" `
+  -Method Delete -Headers $headers</code></pre></div>
+            <div class="output">创建：status = TODO，id 为数据库自增值
+修改：status 从 TODO 变成 DOING
+筛选：只返回当前用户且 DOING 的任务
+统计：total / todo / doing / done
+删除：成功时没有响应体，HTTP 204</div>
+          </div>
+          <div class="card">
+            <h4>④ 观察 MySQL 与 Redis 里发生了什么</h4>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code># Token 对应 userId，剩余 TTL 约 43200 秒
+docker compose exec redis redis-cli GET "login:token:$($login.token)"
+docker compose exec redis redis-cli TTL "login:token:$($login.token)"
+
+# 请求一次统计后，应出现四个 Hash 字段和 1～60 秒 TTL
+Invoke-RestMethod "$base/api/tasks/stats" -Headers $headers
+docker compose exec redis redis-cli HGETALL "task:stats:$($login.user.id)"
+docker compose exec redis redis-cli TTL "task:stats:$($login.user.id)"
+
+# 任务新建/改状态/删除后，统计缓存键先被删除，结果应为 0
+docker compose exec redis redis-cli EXISTS "task:stats:$($login.user.id)"
+
+# 退出登录后 Token 立即失效
+Invoke-RestMethod -Uri "$base/api/auth/logout" -Method Post -Headers $headers
+docker compose exec redis redis-cli EXISTS "login:token:$($login.token)"</code></pre></div>
+            <div class="output">GET login:token:...  → 用户编号
+TTL login:token:...  → 正数（秒）
+HGETALL task:stats → total / todo / doing / done
+TTL task:stats       → 1～60
+写操作后 EXISTS     → 0
+退出后 EXISTS Token → 0</div>
+          </div>
+        </div>
+
+        <div class="table-scroll mt-14">
+          <table>
+            <thead><tr><th>你看到的现象</th><th>通常根因</th><th>怎么定位与修复</th></tr></thead>
+            <tbody>
+              <tr><td>PowerShell 显示红色 400 / 401 / 404 / 409</td><td>服务端有意拒绝：参数错、未登录、任务不属于你、用户名重复</td><td>先看响应里的 <code>error</code>。测试非法请求时看到红色是预期现象，不是程序崩溃</td></tr>
+              <tr><td><code>Started TeamTaskBoardApplication</code> 不出现</td><td>启动前就报错，或 8080 被占用</td><td>往日志更上方找第一条 <code>Caused by</code>；检查是否有旧 Java 进程占 8080</td></tr>
+              <tr><td>MySQL 连接失败 / Connection refused</td><td>容器没启动、健康检查未就绪、端口或密码不一致</td><td><code>docker compose ps</code> 看 healthy；<code>docker compose logs mysql</code>；核对 application.properties 与 compose.yaml</td></tr>
+              <tr><td>Redis 连接失败</td><td>Redis 容器未启动，或 Spring 配的 host/port 不对</td><td><code>docker compose ps</code>；<code>docker compose exec redis redis-cli ping</code> 应返回 PONG</td></tr>
+              <tr><td>SQL 报 <code>Unknown column 'user_id'</code></td><td>旧数据库表结构比新 schema.sql 旧</td><td><code>CREATE TABLE IF NOT EXISTS</code> 不会补列；旧库按 <code>db/manual/002_add_task_owner.sql</code> 升级</td></tr>
+              <tr><td>WebSocket 握手 401 / 浏览器立即 onerror</td><td>Token 缺失、格式错误、已退出或已过 12 小时</td><td>重新登录拿新 Token；确认 URL 是 <code>/ws/tasks?token=...</code>，并检查服务端日志</td></tr>
+              <tr><td><code>mvnw.cmd</code> 报 PowerShell 空数组下标错误</td><td>Wrapper 3.3.4 在部分 PowerShell 5.1 环境直接索引 <code>Target[0]</code></td><td>本次已修复为 <code>@($mavenM2Item.Target)</code> 安全判断；若换了旧副本，需要同步这处修复</td></tr>
+              <tr><td>新增 WebSocket 依赖后 Maven 下载失败</td><td>网络受限或本地仓库来源标记不一致</td><td>在可联网终端运行 <code>.\mvnw.cmd -DskipTests compile</code>；先解决网络/仓库，不改业务代码掩盖依赖问题</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card mt-14">
+          <h4>WebSocket 恢复联调后的最小检查</h4>
+          <p>登录成功后，在浏览器开发者工具 Console 执行；再运行上面的“创建任务”命令。连接打开后收到三类事件，就说明数据库写入 → 通知服务 → 当前用户会话这条链路通了。</p>
+          <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>const token = "把登录返回的 token 粘贴到这里";
+const ws = new WebSocket(`ws://localhost:8080/ws/tasks?token=${encodeURIComponent(token)}`);
+ws.onopen = () =&gt; console.log("WS connected");
+ws.onmessage = (event) =&gt; console.log("收到：", JSON.parse(event.data));
+ws.onerror = (event) =&gt; console.error("WS error", event);
+ws.onclose = (event) =&gt; console.log("WS closed", event.code, event.reason);
+
+// 验证预期：创建 → TASK_CREATED；改状态 → TASK_STATUS_UPDATED；删除 → TASK_DELETED</code></pre></div>
+          <div class="callout warn"><strong>安全验证不能漏：</strong>不带 Token、用假 Token 应握手失败；用户 A 的连接不应收到用户 B 的任务事件；退出登录后对应连接应关闭；断线重连后不补发历史事件，因为当前没有消息持久化或离线队列。</div>
+        </div>
+      </section>
+
+      <section id="review">
+        <div class="section-head"><h3>11 串联复盘与面试：把知识变成自己的话</h3><span>先能讲清一条链路，再逐个深入细节</span></div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>读这个项目源码的顺序</h4>
+            <ol class="steps">
+              <li><b>TeamTaskBoardApplication：</b>找到入口，知道 Spring Boot 从哪启动。</li>
+              <li><b>AuthController：</b>看注册、登录怎样创建用户并拿到 Token。</li>
+              <li><b>AuthInterceptor + TokenService：</b>看后续请求怎样从 Token 得到 userId。</li>
+              <li><b>TaskController：</b>看 URL、DTO、校验、状态码和业务编排。</li>
+              <li><b>TaskRepository + UserRepository：</b>看 Java 参数怎样进入 SQL，结果怎样变对象。</li>
+              <li><b>schema.sql + application.properties：</b>看表结构和连接配置。</li>
+              <li><b>TaskStatsService：</b>看 Redis 缓存命中、回源、失效。</li>
+              <li><b>WebSocket 相关类：</b>看长连接鉴权与按用户推送。</li>
+              <li><b>compose.yaml：</b>看 MySQL、Redis 如何由基础设施提供。</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h4>30 秒项目介绍骨架</h4>
+            <p>“这是一个基于 Spring Boot 的任务管理后端。用户先注册，密码经 BCrypt 哈希后存入 MySQL；登录成功后，服务生成随机 Token 写入 Redis，设置 12 小时过期。后续接口通过拦截器读取 Bearer Token，从 Redis 解析出 userId，并用 JdbcTemplate 在 SQL 中同时匹配任务 id 和 userId，避免访问他人数据。任务统计使用 Redis Hash 缓存 60 秒，任务新增、改状态、删除后主动删除缓存。我正在接入 WebSocket，让任务变更能实时推送给对应用户；后续会补 Nginx 反向代理、应用 Dockerfile、完整 Compose 和自动化测试。”</p>
+            <div class="callout"><strong>面试回答顺序：</strong>先说解决什么问题 → 再说整体架构 → 选一条真实请求讲透 → 补充安全与一致性取舍 → 最后说不足和下一步。不要一上来只背注解。</div>
+          </div>
+        </div>
+
+        <div class="qa-list mt-14">
+          <details class="qa">
+            <summary>浏览器输入一个接口地址后，后端到底经历了什么？</summary>
+            <div class="answer"><p>Tomcat 接收 HTTP 请求 → Spring 根据方法和路径找到 Controller 方法 → 受保护路径先经过 AuthInterceptor 查 Redis，把 userId 放进 request → Spring 用 Jackson 把 JSON 转成 DTO → Controller 校验参数 → 调 Service / Repository → JdbcTemplate 执行带参数的 SQL，RowMapper 把结果行变成 Java 对象 → Spring 把返回对象序列化成 JSON，配上状态码发回浏览器。</p><p>如果中途抛异常，<code>@ExceptionHandler</code> 或 Spring 的错误处理会把它变成 400、401、404、409 或 500。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>为什么分 Controller、Service、Repository，不像教学案例那样全写在一个类里？</summary>
+            <div class="answer"><p>三类代码变化的原因不同：Controller 关心 HTTP 协议，Service 关心业务规则，Repository 关心数据库 SQL。分开以后，换 URL 格式不会动 SQL，换数据库访问方式不会动业务规则，统计缓存的逻辑也能被多个接口复用。当前项目很小，部分 Controller 直接调用 Repository 是可以接受的；当操作开始包含多个步骤（如任务变化同时写库、清缓存、发通知）时，Service 的价值会更明显。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>Spring 的 Bean 和依赖注入是什么？</summary>
+            <div class="answer"><p>被 Spring 容器创建并管理的对象叫 Bean。类上标了 <code>@Component</code>、<code>@Service</code>、<code>@Repository</code>、<code>@RestController</code>、<code>@Configuration</code>，Spring 启动时就会扫描并创建它们。</p><p>依赖注入是“对象需要什么，由容器传进来”。本项目用构造方法注入：<code>TaskStatsService</code> 的构造方法需要 <code>TaskRepository</code> 和 <code>StringRedisTemplate</code>，Spring 自动找到 Bean 传进去。这样字段可声明为 <code>final</code>，依赖关系清楚，也方便以后写测试时替换成模拟对象。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>DTO 和 Model 有什么区别？为什么返回 User 而不返回 UserAccount？</summary>
+            <div class="answer"><p>DTO 是接口边界的专用数据形状。例如 <code>CreateTaskRequest</code> 只接收 title 和 priority，不包含数据库生成的 id、status。Model 是后端内部使用的稳定对象，比如 <code>Task</code>、<code>TaskStats</code>。</p><p><code>UserAccount</code> 带 <code>passwordHash</code>，只供登录校验；对外返回 <code>User(id, username)</code>，从结构上避免把密码哈希泄露出去。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>为什么用 PreparedStatement 和问号，不直接把参数拼到 SQL 字符串里？</summary>
+            <div class="answer"><p>直接拼接会让用户输入变成 SQL 的一部分，攻击者可以构造引号、注释或 <code>OR 1=1</code> 改变原 SQL 语义，这就是 SQL 注入。问号占位符先确定 SQL 结构，再把参数当成纯值绑定，数据库不会把它当新 SQL 执行。</p><p>项目中的插入、查询、更新、删除都用 <code>?</code>，并且用户输入先经过 null、格式、长度、枚举范围校验。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>怎样保证用户 A 看不到、改不了用户 B 的任务？为什么返回 404 而不是 403？</summary>
+            <div class="answer"><p>身份 <code>userId</code> 只从服务端验证过的 Token 得到，不接收客户端在任务 JSON 里传来的 owner。Repository 的查询、更新、删除 SQL 都同时写 <code>WHERE id = ? AND user_id = ?</code>。即使猜到了别人的任务 id，影响行数也是 0，Controller 返回 404。</p><p>如果返回 403，就等于告诉对方“这个 id 确实存在，只是不给你看”，会泄露任务存在性。404 把“不存在”和“无权查看”合并，是隐私上的常见取舍。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>BCrypt 是不可逆的吗？登录时怎么验证原密码？</summary>
+            <div class="answer"><p>注册时 <code>encode</code> 把原密码、随机盐和计算成本一起变成哈希，数据库中不保存明文，也不能从哈希“解密”出密码。登录时 <code>matches(输入的明文, 数据库哈希)</code> 用同一套算法验证是否匹配。</p><p>每次加盐会让相同密码的哈希也不同，慢哈希又提高暴力破解成本。回答时不要说“把密码加密后解密比对”，那是不准确的。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>为什么 Token 存在 Redis，而不是纯 JWT？有什么取舍？</summary>
+            <div class="answer"><p>本项目是服务端随机 Token：Token 本身不含用户信息，只是 Redis 的查找键；Redis 保存 <code>token → userId</code> 和 12 小时 TTL。优点是实现直观，logout 删除键后凭证立即失效，也能主动关闭 WebSocket。</p><p>代价是每次鉴权都要访问 Redis。JWT 把用户信息签名后放进 Token，服务端可无状态校验，但提前撤销、退出、强制改密需要黑名单或版本机制。两者没有绝对优劣，本项目规模下 Redis Token 更利于理解“登录态可撤销”。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>统计缓存是什么策略？怎样避免用户看到过时统计？</summary>
+            <div class="answer"><p>项目采用 Cache Aside：读统计时先查 Redis Hash；有完整四字段就返回，没有就查 MySQL 聚合 SQL，把 total/todo/doing/done 写入 Hash 并设 60 秒 TTL。任务创建、改状态、删除在 MySQL 成功后删除该用户统计缓存，下一次读取会回源重算。</p><p>删除缓存与数据库提交之间仍存在并发竞态，60 秒 TTL 限制陈旧最长时间。更强的一致性可加延迟双删、版本号、单飞锁或订阅 binlog。能主动说出这个局限，比声称“绝对一致”更可信。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>WebSocket 和 HTTP 有什么区别？为什么鉴权要放在握手时？</summary>
+            <div class="answer"><p>HTTP 通常是客户端每次发起一问一答；WebSocket 先经过一次 HTTP 升级握手，建立双向长连接后，服务端可以主动推送。任务新增、改状态、删除后，REST 写入数据库，再通知对应用户的所有在线连接。</p><p>握手只有一次，如果那时不检查 Token，就可能建立匿名长连接。项目用 <code>HandshakeInterceptor</code> 调 <code>TokenService</code> 验证 Token，把 userId/token 写进会话 attributes；失败返回 401，不建立连接。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>WebSocket 为什么要按 userId 保存会话？为什么发送时还要加锁？</summary>
+            <div class="answer"><p>一个用户可能开多个标签页，所以一个 userId 对应多个 <code>WebSocketSession</code>。任务只属于当前用户，所以事件按 userId 找到他的全部会话逐个发送；其他用户的会话不在这个集合里，自然收不到。</p><p>不同 HTTP 请求线程可能同时向同一会话发送，而底层 WebSocket 会话发送不是随意并发的，所以同一会话的 <code>sendMessage</code> 用 <code>synchronized(session)</code> 串行化。再考虑连接关闭、发送失败、退出登录，就需要从 Map 清理会话并安全关闭。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>Docker Compose 里的端口、环境变量、卷、健康检查分别做什么？</summary>
+            <div class="answer"><p><code>ports: "3306:3306"</code> 把宿主机端口映射到容器端口，便于本机 Spring Boot 访问。<code>environment</code> 把 MySQL 初始化账号密码传给容器。<code>volumes</code> 把容器内数据目录映射到命名卷，删除并重建容器时数据库和 Redis AOF 文件仍在。<code>healthcheck</code> 周期性探测依赖是否真正可用，后续 app 服务可以用 <code>depends_on.condition: service_healthy</code> 等待 MySQL/Redis 就绪。</p><p>当 Spring Boot 自己也被放进 Compose 后，数据库地址要从 <code>localhost:3306</code> 改成服务名 <code>mysql:3306</code>，因为容器里的 localhost 指它自己。</p></div>
+          </details>
+
+          <details class="qa">
+            <summary>现在离“真正可投递的团队项目”还差哪些关键能力？</summary>
+            <div class="answer"><p>当前核心后端链路已经能展示，但 README 的“多人项目”还需要 <code>projects</code>、<code>project_members</code>、<code>tasks.project_id</code> 和成员授权 SQL；跨多张表的写操作要考虑事务；实时推送要从按 userId 扩展到项目成员；此外还要完成 WebSocket 联调、Nginx、应用 Dockerfile、完整 Compose、自动化测试、日志与接口文档。</p></div>
+          </details>
+        </div>
+
+        <div class="card mt-14">
+          <h4>能够不看代码回答这 12 个问题，就说明框架已经串起来了</h4>
+          <ul class="checklist">
+            <li>HTTP 请求从 Tomcat 进入后经过哪些类？</li>
+            <li>@RestController、@Service、@Repository 有什么区别？</li>
+            <li>构造函数里的对象是谁创建的？</li>
+            <li>请求 JSON 怎样变成 Java DTO？</li>
+            <li>新增任务时自增 id 怎样回到 Java？</li>
+            <li>怎样防止 SQL 注入？</li>
+            <li>userId 为什么不相信客户端传值？</li>
+            <li>BCrypt 为什么不能“解密”？</li>
+            <li>Redis 里两种键分别何时写、读、删？</li>
+            <li>缓存未命中和写后失效分别怎么走？</li>
+            <li>WebSocket 握手如何鉴权、事件只发给谁？</li>
+            <li>Compose 的端口、卷、健康检查解决什么问题？</li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="footer">
+        团队任务板 · Java 后端整体框架图解 · 单文件离线手册，无外部 CDN 依赖。源码状态以 D:\workspace\就业\team-task-board 当前文件为准。
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var mindData = {
+        java: {
+          num: '01', cls: 'b-java', title: 'Java 语言地基', sub: '变量 · 类 · 集合 · 异常',
+          leaves: ['类型与运算', '方法与返回值', '类 / record', 'List / Set / Map', 'throw / 异常', '注解与接口'],
+          goal: '用 Java 描述用户、任务、统计和规则；后面的 Spring、JDBC、Redis 代码，本质上都是这些语法的组合。',
+          where: '最底层。它不直接处理 HTTP，但每个 Controller、Service、Repository 都由 Java 类、方法、接口和对象构成。',
+          syntax: 'class、record、构造函数、private / final、if / throw、Optional、stream().findFirst()、Lambda、方法引用、注解、ConcurrentHashMap',
+          files: 'TeamTaskBoardApplication、model/*、dto/*、controller/*、service/*、repository/*',
+          anchor: '#java'
+        },
+        mysql: {
+          num: '03', cls: 'b-mysql', title: 'MySQL + JdbcTemplate', sub: '表 · SQL · 持久化 · 隔离',
+          leaves: ['users / tasks 表', '主键 / 唯一 / 外键', 'PreparedStatement', 'RowMapper', 'GeneratedKeyHolder', 'user_id 隔离'],
+          goal: '把用户和任务长期保存下来，并让每条任务查询、更新、删除都只能碰到当前用户自己的行。',
+          where: '位于 Repository 后面。Service / Controller 不直接拼 SQL，而是通过 TaskRepository、UserRepository 访问。',
+          syntax: 'JdbcTemplate.update / query、? 占位符、GeneratedKeyHolder、RowMapper、affectedRows、ORDER BY、COUNT + SUM(CASE WHEN ...)',
+          files: 'schema.sql、TaskRepository、UserRepository、Task、UserAccount、TaskStats',
+          anchor: '#database'
+        },
+        redis: {
+          num: '05', cls: 'b-redis', title: 'Redis 临时状态', sub: 'Token · TTL · 统计缓存',
+          leaves: ['login:token:UUID', '12 小时过期', 'task:stats:userId', 'Hash 四字段', 'Cache Aside', '写后删除'],
+          goal: '让登录态可以快速查询和立即撤销，让重复统计查询暂时不必每次聚合 MySQL。',
+          where: '位于应用旁边。TokenService 与 TaskStatsService 通过 StringRedisTemplate 访问 Redis。',
+          syntax: 'opsForValue().set(..., Duration)、opsForValue().get、opsForHash().entries / putAll、expire、delete',
+          files: 'TokenService、TaskStatsService、application.properties、compose.yaml',
+          anchor: '#auth-cache'
+        },
+        deploy: {
+          num: '07', cls: 'b-deploy', title: 'Docker 与部署', sub: 'Compose · Nginx · 容器',
+          leaves: ['mysql:8.4 容器', 'redis:7.4 容器', '命名卷', '健康检查', 'Nginx 反代', 'Dockerfile（待做）'],
+          goal: '把应用和依赖按一致配置运行起来，并通过统一入口对外提供 REST 和 WebSocket。',
+          where: '最外层运行环境。当前已容器化 MySQL、Redis；Nginx、应用镜像和完整 Compose 是后续阶段。',
+          syntax: 'services、image、ports、environment、volumes、healthcheck；Dockerfile 多阶段构建；proxy_pass、Upgrade / Connection 头',
+          files: 'compose.yaml、后续 Dockerfile / nginx.conf / 完整 compose.yaml',
+          anchor: '#deploy'
+        },
+        spring: {
+          num: '02', cls: 'b-spring', title: 'Spring Boot 应用骨架', sub: 'REST · Bean · 自动配置',
+          leaves: ['main 启动', 'Tomcat :8080', 'Controller 路由', 'JSON ↔ DTO', '构造注入', '全局异常'],
+          goal: '把 HTTP 请求映射成 Java 方法，管理对象依赖，把返回值自动变成 JSON，并统一处理错误。',
+          where: '整个应用宿主。Tomcat 接请求，Spring 找到 Controller，WebConfig 注册的拦截器先检查身份。',
+          syntax: '@SpringBootApplication、@RestController、@GetMapping / @PostMapping、@RequestBody、@RequestParam、@PathVariable、ResponseEntity',
+          files: 'TeamTaskBoardApplication、controller/*、dto/*、config/WebConfig、ApiExceptionHandler',
+          anchor: '#spring'
+        },
+        auth: {
+          num: '04', cls: 'b-auth', title: '注册登录与权限', sub: 'BCrypt · Token · Interceptor',
+          leaves: ['BCrypt encode / matches', 'UUID Token', 'Authorization Bearer', 'AuthInterceptor', 'currentUserId', '401 / 404 / 409'],
+          goal: '证明“你是谁”，再把可信的 userId 交给业务层，确保只能操作自己的数据。',
+          where: '进入任务接口前先过 AuthInterceptor；登录时 Token 与 Redis 配合，授权时 SQL 中的 user_id 条件兜底。',
+          syntax: '@Component、HandlerInterceptor.preHandle、request.setAttribute、@RequestAttribute、ResponseStatusException、BCryptPasswordEncoder',
+          files: 'AuthController、UserRepository、TokenService、AuthInterceptor、WebConfig、ApiExceptionHandler',
+          anchor: '#auth-cache'
+        },
+        ws: {
+          num: '06', cls: 'b-ws', title: 'WebSocket 实时通知', sub: '握手鉴权 · 会话表 · 事件',
+          leaves: ['/ws/tasks 握手', 'HandshakeInterceptor', 'TextWebSocketHandler', 'userId → sessions', 'TaskEvent JSON', 'logout 断开'],
+          goal: '任务创建、状态变化或删除后，服务端主动把事件推给该用户当前打开的页面。',
+          where: '与 REST 并行。REST 负责修改数据，修改成功后 TaskRealtimeNotifier 找到 WebSocket 会话推送；当前仍在联调。',
+          syntax: '@EnableWebSocket、WebSocketConfigurer、HandshakeInterceptor、TextWebSocketHandler、ConcurrentHashMap、synchronized、ObjectMapper.writeValueAsString',
+          files: 'WebSocketConfig、WebSocketAuthInterceptor、TaskWebSocketHandler、TaskRealtimeNotifier、TaskEvent',
+          anchor: '#realtime'
+        },
+        eng: {
+          num: '08', cls: 'b-eng', title: '测试、文档与求职', sub: '可验证 · 可展示 · 可解释',
+          leaves: ['Maven 编译 / 测试', 'API 冒烟脚本', 'README / 架构图', 'AI 使用记录', '面试追问', 'Git 分阶段提交'],
+          goal: '用可重复的验证证明功能可靠，把工程决策讲清楚，让项目从练习代码变成作品。',
+          where: '贯穿全程。当前先修通并验证 WebSocket，再做自动化测试、部署文档和面试化复盘。',
+          syntax: 'Maven test/package、JUnit 5、PowerShell / JS 冒烟测试、Git commit、Markdown 文档、接口状态码断言',
+          files: 'README.md、docs/learning-notes.html、docs/java-backend-framework-map.html、src/test/*、后续 scripts/*',
+          anchor: '#review'
+        }
+      };
+
+      var leftOrder = ['java', 'mysql', 'redis', 'deploy'];
+      var rightOrder = ['spring', 'auth', 'ws', 'eng'];
+      var currentBranch = null;
+
+      function nodeHtml(key) {
+        var item = mindData[key];
+        var leaves = item.leaves.map(function (leaf) {
+          return '<li>' + leaf + '</li>';
+        }).join('');
+        return '<div class="mind-node ' + item.cls + '" data-key="' + key + '">' +
+          '<button class="branch-btn" type="button" data-key="' + key + '">' +
+          '<span class="num">' + item.num + '</span>' +
+          '<span><strong>' + item.title + '</strong><small>' + item.sub + '</small></span>' +
+          '</button><ul class="leaf-list">' + leaves + '</ul></div>';
+      }
+
+      document.getElementById('mindLeft').innerHTML = leftOrder.map(nodeHtml).join('');
+      document.getElementById('mindRight').innerHTML = rightOrder.map(nodeHtml).join('');
+
+      function drawMindMap() {
+        var canvas = document.getElementById('mindCanvas');
+        var svg = document.getElementById('mindSvg');
+        var root = canvas.querySelector('.mind-root');
+        if (!root) return;
+
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        var canvasRect = canvas.getBoundingClientRect();
+        var rootRect = root.getBoundingClientRect();
+        svg.setAttribute('viewBox', '0 0 ' + canvasRect.width + ' ' + canvasRect.height);
+        var centerX = rootRect.left - canvasRect.left + rootRect.width / 2;
+        var centerY = rootRect.top - canvasRect.top + rootRect.height / 2;
+
+        document.querySelectorAll('.branch-btn').forEach(function (button) {
+          var node = button.closest('.mind-node');
+          var isLeft = !!node.closest('.mind-left');
+          var rect = button.getBoundingClientRect();
+          var endX = (isLeft ? rect.right : rect.left) - canvasRect.left;
+          var endY = rect.top - canvasRect.top + rect.height / 2;
+          var startX = isLeft ? centerX - rootRect.width / 2 : centerX + rootRect.width / 2;
+          var curve = isLeft ? -75 : 75;
+          var d = 'M ' + startX + ' ' + centerY +
+            ' C ' + (startX + curve) + ' ' + centerY + ', ' +
+            (endX - curve) + ' ' + endY + ', ' + endX + ' ' + endY;
+          var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', currentBranch === node.dataset.key ? '#087f75' : '#9eb7c5');
+          path.setAttribute('stroke-width', currentBranch === node.dataset.key ? '3' : '2');
+          path.setAttribute('stroke-linecap', 'round');
+          path.setAttribute('data-key', node.dataset.key);
+          svg.appendChild(path);
+
+          var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('cx', endX);
+          dot.setAttribute('cy', endY);
+          dot.setAttribute('r', currentBranch === node.dataset.key ? '4.5' : '3');
+          dot.setAttribute('fill', currentBranch === node.dataset.key ? '#087f75' : '#9eb7c5');
+          svg.appendChild(dot);
+        });
+      }
+
+      function selectBranch(key) {
+        var item = mindData[key];
+        if (!item) return;
+        currentBranch = key;
+        document.querySelectorAll('.mind-node').forEach(function (node) {
+          node.classList.toggle('active', node.dataset.key === key);
+        });
+        document.getElementById('mindDetail').innerHTML =
+          '<h4>' + item.num + ' · ' + item.title + '</h4>' +
+          '<p>' + item.goal + '</p>' +
+          '<div class="detail-grid">' +
+          '<div class="detail-cell"><b>在整体链路中的位置</b><span>' + item.where + '</span></div>' +
+          '<div class="detail-cell"><b>主要语法 / API</b><span>' + item.syntax + '</span></div>' +
+          '<div class="detail-cell"><b>对应源码</b><span>' + item.files + '</span></div>' +
+          '</div><a href="' + item.anchor + '">跳到这一部分的详细图解 →</a>';
+        drawMindMap();
+      }
+
+      document.querySelectorAll('.branch-btn').forEach(function (button) {
+        button.addEventListener('click', function () {
+          selectBranch(button.dataset.key);
+        });
+      });
+
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(drawMindMap, 60);
+      });
+      window.addEventListener('load', drawMindMap);
+      drawMindMap();
+
+      var expandButton = document.getElementById('expandAnswers');
+      expandButton.addEventListener('click', function () {
+        var answers = Array.prototype.slice.call(document.querySelectorAll('.qa'));
+        var shouldOpen = answers.some(function (item) { return !item.open; });
+        answers.forEach(function (item) { item.open = shouldOpen; });
+        expandButton.textContent = shouldOpen ? '收起全部面试问答' : '展开全部面试问答';
+      });
+
+      var printButton = document.querySelector('.hero-tools .btn:nth-child(2)');
+      if (printButton) {
+        printButton.addEventListener('click', function () {
+          document.querySelectorAll('.qa').forEach(function (item) { item.open = true; });
+          expandButton.textContent = '收起全部面试问答';
+          drawMindMap();
+          window.print();
+        });
+      }
+      window.addEventListener('beforeprint', function () {
+        document.querySelectorAll('.qa').forEach(function (item) { item.open = true; });
+        drawMindMap();
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        try { document.execCommand('copy'); } catch (ignored) {}
+        document.body.removeChild(area);
+      }
+
+      document.querySelectorAll('.copy-btn').forEach(function (button) {
+        button.addEventListener('click', function (event) {
+          event.preventDefault();
+          var code = button.parentElement.querySelector('code');
+          copyText(code ? code.textContent : '');
+          var oldText = button.textContent;
+          button.textContent = '已复制';
+          setTimeout(function () { button.textContent = oldText; }, 1200);
+        });
+      });
+
+      window.copyTree = function (button) {
+        var tree = document.getElementById('projectTree');
+        copyText(tree ? tree.textContent : '');
+        var oldText = button.textContent;
+        button.textContent = '已复制目录';
+        setTimeout(function () { button.textContent = oldText; }, 1200);
+      };
+
+      var navLinks = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+      var sections = navLinks.map(function (link) {
+        return document.querySelector(link.getAttribute('href'));
+      }).filter(Boolean);
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            navLinks.forEach(function (link) {
+              link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+            });
+          });
+        }, { rootMargin: '-12% 0px -74% 0px', threshold: 0 });
+        sections.forEach(function (section) { observer.observe(section); });
+      }
+    })();
+  </script>
+</body>
+</html>

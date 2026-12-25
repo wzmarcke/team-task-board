@@ -1,81 +1,261 @@
-# 团队任务板｜服务端带练项目
+# 团队任务板 Team Task Board
 
-这是一个按岗位能力树搭建的入门项目。目标不是堆功能，而是让你能沿着一次真实请求，把语言、框架、数据库、缓存、实时通信、部署和协作串起来，并能在面试中讲清楚。
+一个可完整运行的 Java 服务端学习项目：用户注册登录后管理自己的任务，支持状态筛选与统计；MySQL 保存正式数据，Redis 提供登录态和统计缓存，WebSocket 实时推送任务变化，Nginx 统一对外代理，Docker Compose 编排完整环境。
 
-## 最终要做成什么
+> 项目从零基础 Java 开始逐步完成，所有教学内容与阶段代码见 [学习汇总](docs/learning-notes.html)，整体知识地图见 [Java 后端框架图解](docs/java-backend-framework-map.html)。
 
-一个团队任务管理后端：用户注册登录后，可以创建项目、添加任务、修改状态和优先级；项目成员能通过 WebSocket 收到任务变更通知；项目统计使用 Redis 缓存；服务通过 Nginx 对外提供访问，并用 Docker Compose 启动完整环境。
+## 功能
 
-## 技术路线
+- 用户注册与登录：BCrypt 密码哈希、随机 Bearer Token、Redis 12 小时登录态、退出登录。
+- 任务 CRUD：创建、查询列表、查询详情、修改状态、删除。
+- 数据隔离：每条任务属于创建用户，查询和写操作同时校验 id 与 user_id。
+- 状态筛选：TODO、DOING、DONE。
+- 任务统计：按当前用户统计 total、todo、doing、done。
+- Redis 缓存：统计结果缓存 60 秒；创建、改状态、删除后主动删除缓存。
+- 实时通知：通过 WebSocket 接收 TASK_CREATED、TASK_STATUS_UPDATED、TASK_DELETED。
+- 统一错误处理：参数错误 400、未登录 401、不存在或越权隐藏为 404、用户名重复 409。
+- 容器部署：应用、MySQL、Redis、Nginx 四个容器组成完整链路。
 
-```text
-客户端 / Swagger / 简单测试页
-              ↓
-           Nginx
-              ↓
-     Spring Boot REST API
-       ├── MySQL：用户、项目、任务
-       ├── Redis：缓存或登录状态
-       └── WebSocket：任务变更通知
-              ↓
-       Linux + Docker Compose
-              ↓
-        Git 提交历史与文档
-```
+## 技术栈
 
-## 功能边界
+| 层次 | 技术 |
+|---|---|
+| 语言与框架 | Java 21、Spring Boot 4.2.1、Spring MVC |
+| 数据访问 | Spring JDBC、JdbcTemplate、HikariCP |
+| 数据库 | MySQL 8.4 |
+| 缓存与登录态 | Redis 7.4、Spring Data Redis |
+| 实时通信 | 原生 WebSocket |
+| 安全 | BCrypt、随机 Token、HandlerInterceptor |
+| 网关 | Nginx 反向代理、WebSocket Upgrade |
+| 构建与部署 | Maven Wrapper、Docker、Docker Compose |
 
-第一版只做以下功能，避免范围失控：
+## 架构
 
-1. 用户注册、登录、查看当前用户。
-2. 创建项目、查看自己参与的项目。
-3. 在项目中创建任务、查看任务列表、修改任务状态、删除任务。
-4. 按状态筛选任务，并查看项目任务统计。
-5. 任务变更时向对应项目连接推送 WebSocket 通知。
-6. 用 Redis 缓存项目任务统计，任务变化后让缓存失效。
-7. 用 Nginx 反向代理后端接口。
-8. 用 Docker Compose 启动应用、MySQL 和 Redis。
+~~~text
+浏览器 / PowerShell / 测试页
+              |
+          HTTP / WS
+              |
+       Nginx :8088（宿主机）
+        /              \
+   /api/*            /ws/*
+        \              /
+      Spring Boot app:8080
+        |                |
+   JdbcTemplate    StringRedisTemplate
+        |                |
+     MySQL:3306      Redis:6379
+   users / tasks   登录 Token / 统计缓存
+~~~
 
-第一阶段暂不做：多人复杂权限、附件、评论、微服务、消息队列、全文搜索、复杂前端。
+一次受保护的任务请求：
 
-## 学习规则
+~~~text
+Authorization: Bearer <token>
+→ AuthInterceptor 查询 Redis 得到 currentUserId
+→ TaskController 校验参数
+→ TaskRepository 用 user_id 限制数据范围并执行 SQL
+→ 写操作成功后删除 task:stats:userId
+→ 返回 JSON，并通过 WebSocket 通知当前用户
+~~~
 
-- 每一阶段都按「我讲目标 → 你动手 → 我看结果 → 一起修错 → 你复述」进行。
-- 可以使用 AI 生成代码、解释报错和补测试，但每个关键点都要能用自己的话说明。
-- Git 从第一天开始使用。每个小阶段至少留下一个清晰的提交。
-- 每完成一个阶段，在本文档勾选进度，并记录一个问题或收获。
-- 遇到报错先保留完整信息，不急着让 AI 重写整个项目。
+## 接口
 
-## 里程碑
+### 公开接口
 
-- [ ] M0 环境检查：JDK、Maven、Git、Docker 可用，确定 Java 基础。
-- [ ] M1 项目启动：创建 Spring Boot 项目，提交第一个 Git commit。
-- [ ] M2 Java 与接口入门：理解类、对象、集合、异常，写出第一个 REST 接口。
-- [ ] M3 MySQL：设计用户表与任务表，完成基础增删改查。
-- [ ] M4 登录与权限：注册、密码加密、登录、接口鉴权。
-- [ ] M5 项目与任务业务：完成项目、任务、筛选和统计接口。
-- [ ] M6 Redis：缓存任务统计并处理缓存失效。
-- [ ] M7 WebSocket：任务变更实时推送到对应项目。
-- [ ] M8 Nginx：配置反向代理并验证请求转发。
-- [ ] M9 Docker 与 Linux：容器化并用 Compose 启动，查看日志与排查端口。
-- [ ] M10 求职化整理：README、接口说明、架构图、AI 使用记录、模拟面试。
+| 方法 | 路径 | 作用 |
+|---|---|---|
+| POST | /api/auth/register | 注册，密码 BCrypt 哈希后写入 users |
+| POST | /api/auth/login | 校验密码，返回 Redis Token |
+| GET | /api/hello | 最小连通性测试 |
+| GET | /api/greet?name=小明 | 查询参数与 JSON 示例 |
 
-## 当前阶段
+### 需要登录的接口
 
-M0：先检查本机环境，再决定从 Java 零基础开始，还是快速复习后直接进入项目。
+请求头：Authorization: Bearer 登录返回的 token
 
-## 阶段记录
+| 方法 | 路径 | 作用 |
+|---|---|---|
+| GET | /api/auth/me | 当前登录用户 |
+| POST | /api/auth/logout | 删除 Token，并断开该 Token 的 WebSocket |
+| POST | /api/tasks | 创建任务，默认状态 TODO |
+| GET | /api/tasks | 当前用户任务列表 |
+| GET | /api/tasks?status=DOING | 按状态筛选 |
+| GET | /api/tasks/{id} | 当前用户的任务详情 |
+| PATCH | /api/tasks/{id}/status | 修改为 TODO、DOING 或 DONE |
+| DELETE | /api/tasks/{id} | 删除当前用户的任务 |
+| GET | /api/tasks/stats | 当前用户任务统计（Redis 缓存） |
+| WS | /ws/tasks?token=登录Token | 实时任务事件；握手也支持 Authorization 请求头 |
 
-每完成一个里程碑，在这里补一行：
+任务请求示例：
 
-```text
-日期 | 里程碑 | 完成内容 | Git 提交 | 遇到的问题与收获
-```
+~~~json
+{"title":"完成项目 README","priority":"HIGH"}
+~~~
 
-## AI 使用记录
+状态请求示例：
 
-记录 AI 帮了什么、最终采用了什么、自己如何验证：
+~~~json
+{"status":"DOING"}
+~~~
 
-```text
-日期 | 我遇到的问题 | AI 给了什么建议 | 我采用的部分 | 验证结果
-```
+WebSocket 事件示例：
+
+~~~json
+{
+  "type": "TASK_CREATED",
+  "task": {
+    "id": 10,
+    "userId": 1,
+    "title": "完成项目 README",
+    "priority": "HIGH",
+    "status": "TODO"
+  },
+  "occurredAt": "2026-12-25T13:29:16Z"
+}
+~~~
+
+## 快速启动
+
+### 环境
+
+- JDK 21
+- Docker Desktop，支持 Docker Compose
+- PowerShell 或 Git Bash
+
+本项目 Dockerfile 直接使用本机 Maven 打好的 JAR，避免容器构建阶段重复下载大型 Maven 基础镜像。
+
+### 1. 打包
+
+在项目根目录执行：
+
+~~~powershell
+cd D:\workspace\就业\team-task-board
+.\mvnw.cmd "-Dmaven.test.skip=true" package
+~~~
+
+成功后生成 target/team-task-board-0.0.1-SNAPSHOT.jar。
+
+### 2. 构建并启动
+
+~~~powershell
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=80 app
+~~~
+
+四个服务应正常启动：
+
+~~~text
+taskboard-mysql    healthy
+taskboard-redis    healthy
+taskboard-app      Up
+taskboard-nginx    Up，宿主机端口 8088
+~~~
+
+### 3. 验证
+
+~~~powershell
+Invoke-RestMethod "http://localhost:8088/api/hello"
+~~~
+
+预期返回 Hello, Spring Boot!。
+
+打开 WebSocket 测试页：
+
+~~~text
+http://localhost:8088/ws-test.html
+~~~
+
+## 本地开发模式
+
+只把 MySQL 和 Redis 放进 Docker，Spring Boot 在 IDE 或终端运行：
+
+~~~powershell
+docker compose up -d mysql redis
+.\mvnw.cmd spring-boot:run
+~~~
+
+此时应用读取 src/main/resources/application.properties：
+
+~~~properties
+spring.datasource.url=jdbc:mysql://localhost:3306/taskboard?...
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
+~~~
+
+容器模式下由 Compose 环境变量覆盖为 mysql:3306 和 redis:6379，两者不要混淆：在容器里，localhost 指容器自身。
+
+## 配置
+
+| 配置 | 本地默认值 | 说明 |
+|---|---|---|
+| server.port | 8080 | Spring Boot 内部端口 |
+| spring.datasource.url | jdbc:mysql://localhost:3306/taskboard... | 容器中覆盖为 mysql 服务名 |
+| spring.datasource.username | taskboard | 数据库用户 |
+| spring.datasource.password | taskboard123 | 仅本地学习使用 |
+| spring.sql.init.mode | always | 启动时执行 schema.sql |
+| spring.data.redis.host | localhost | 容器中覆盖为 redis |
+| Token TTL | 43200 秒 | 12 小时固定有效期 |
+| 统计缓存 TTL | 60 秒 | 写操作同时主动删除缓存 |
+
+## 数据库
+
+src/main/resources/schema.sql 自动创建：
+
+- users：id、username、password_hash、created_at，用户名唯一。
+- tasks：id、user_id、title、priority、status、创建时间、更新时间；user_id 外键关联 users。
+
+旧版数据库增加任务归属使用一次性脚本 [002_add_task_owner.sql](db/manual/002_add_task_owner.sql)。全新数据库直接使用最新 schema.sql。
+
+数据卷：
+
+- taskboard_mysql_data：MySQL 数据。
+- taskboard_redis_data：Redis AOF 数据。
+
+docker compose down 保留数据；docker compose down -v 会删除卷和数据库，仅在想完全重置本地环境时使用。
+
+## 项目结构
+
+~~~text
+team-task-board/
+├─ src/main/java/com/example/taskboard/
+│  ├─ config/         WebMvc 拦截器配置、WebSocket 注册
+│  ├─ controller/     Auth、Task、Hello 与统一异常处理
+│  ├─ dto/            注册、登录、创建任务、修改状态请求/响应
+│  ├─ interceptor/    HTTP Token 拦截器
+│  ├─ model/          Task、TaskStats、TaskEvent、User 等模型
+│  ├─ repository/     JdbcTemplate 数据访问
+│  ├─ service/        Token、统计缓存、实时通知
+│  └─ websocket/      WebSocket 处理器与握手鉴权
+├─ src/main/resources/
+│  ├─ application.properties
+│  ├─ schema.sql
+│  └─ static/ws-test.html
+├─ nginx/default.conf
+├─ Dockerfile
+├─ compose.yaml
+├─ docs/              学习汇总与框架图解
+└─ db/manual/         旧库升级脚本
+~~~
+
+## 已验证的完整链路
+
+- Maven 编译与可执行 JAR 打包成功。
+- 应用容器镜像构建成功，四个容器同时运行。
+- 经 Nginx 登录、读写 MySQL、查询 Redis 统计成功。
+- 经 Nginx 建立 WebSocket 后，创建任务实际收到 TASK_CREATED 推送。
+- Redis TTL 与任务写入后的缓存删除已验证。
+
+## 当前限制
+
+- 这是实习作品与学习项目，接口使用 HTTP 明文，正式部署必须使用 HTTPS/WSS。
+- WebSocket 浏览器示例通过查询参数传 Token，可能进入代理访问日志；生产可改为短期票据或安全 Cookie。
+- Token 固定 12 小时过期，尚未实现滑动续期、刷新 Token、验证码、登录限流和多设备管理。
+- 本地数据库与 Redis 密码写在开发配置中，生产必须使用环境变量或密钥管理。
+- 尚未实现前端任务管理页面、项目/团队多成员权限、找回密码、审计日志与正式自动化测试套件。
+- 未实现完整 Spring Security 过滤链，目前采用轻量 Redis Token + HandlerInterceptor，适合展示对认证流程的理解。
+
+## 简历描述参考
+
+> 独立开发团队任务板后端：基于 Java 21 / Spring Boot 实现用户注册登录与个人任务 CRUD，使用 BCrypt 与 Redis Token 完成认证，通过 user_id 约束实现数据隔离；使用 MySQL 持久化、Redis Hash 缓存统计并在写操作后主动失效；基于 WebSocket 实现按用户隔离的实时通知，使用 Nginx 反向代理并以 Docker Compose 编排应用、MySQL、Redis 与 Nginx。
