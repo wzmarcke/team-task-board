@@ -167,6 +167,8 @@ Invoke-RestMethod "http://localhost:8088/api/hello"
 http://localhost:8088/ws-test.html
 ~~~
 
+也可以直接访问 `http://localhost:8088/`，应用会 302 跳转到该测试页。
+
 ## 本地开发模式
 
 只把 MySQL 和 Redis 放进 Docker，Spring Boot 在 IDE 或终端运行：
@@ -255,7 +257,7 @@ team-task-board/
 .\mvnw.cmd test
 ~~~
 
-当前共 37 个测试通过：36 个隔离的 JUnit/Mockito 单元测试覆盖注册登录、任务校验与写后副作用、Token 规则、统计缓存、HTTP 鉴权、WebSocket 握手、按用户推送、退出断连和失败清理；另 1 个 `@SpringBootTest` 验证 Spring 上下文。上下文测试会连接本机 MySQL，因此先保持 Compose 中的 `mysql` 服务运行。
+当前共 38 个测试通过：37 个隔离的 JUnit/Mockito 单元测试覆盖首页跳转、注册登录、任务校验与写后副作用、Token 规则、统计缓存、HTTP 鉴权、WebSocket 握手、按用户推送、退出断连和失败清理；另 1 个 `@SpringBootTest` 验证 Spring 上下文。上下文测试会连接本机 MySQL，因此先保持 Compose 中的 `mysql` 服务运行。
 
 在 `docker compose up -d` 后，可经 Nginx 执行真实链路冒烟脚本：
 
@@ -278,4 +280,4 @@ pwsh -NoProfile -File .\scripts\smoke-test.ps1
 
 ## 简历描述参考
 
-> 在 AI 辅助学习与代码评审下完成个人任务板后端：基于 Java 21 / Spring Boot / JdbcTemplate 实现 REST 任务 CRUD，使用 BCrypt、Redis Token 与 HandlerInterceptor 完成认证，通过 `id + user_id` 查询约束实现用户数据隔离；以 Redis Hash 实现 60 秒统计缓存并在写操作后主动失效，基于原生 WebSocket 推送用户级任务事件，使用 Nginx 统一代理并以 Docker Compose 编排四容器环境。补充 36 个 JUnit/Mockito 单元测试与可重复的端到端冒烟脚本，定位并修复超长任务标题绕过接口校验、落库触发 500 的边界缺陷。
+> 在 AI 辅助学习与代码评审下完成个人任务板后端：基于 Java 21 / Spring Boot / JdbcTemplate 实现 REST 任务 CRUD，使用 BCrypt、Redis Token 与 HandlerInterceptor 完成认证，通过 `id + user_id` 查询约束实现用户数据隔离；以 Redis Hash 实现 60 秒统计缓存并在写操作后主动失效，基于原生 WebSocket 推送用户级任务事件，使用 Nginx 统一代理并以 Docker Compose 编排四容器环境。补充 37 个 JUnit/Mockito 单元测试与可重复的端到端冒烟脚本，定位并修复超长任务标题绕过接口校验、落库触发 500 的边界缺陷。
