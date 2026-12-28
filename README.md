@@ -2,7 +2,7 @@
 
 一个可完整运行的 Java 服务端学习项目：用户注册登录后管理自己的任务，支持状态筛选与统计；MySQL 保存正式数据，Redis 提供登录态和统计缓存，WebSocket 实时推送任务变化，Nginx 统一对外代理，Docker Compose 编排完整环境。
 
-> 项目从零基础 Java 开始逐步完成，所有教学内容与阶段代码见 [学习汇总](docs/learning-notes.html)，整体知识地图见 [Java 后端框架图解](docs/java-backend-framework-map.html)。
+> 项目从零基础 Java 开始逐步完成，所有教学内容与阶段代码见 [学习汇总](docs/learning-notes.html)，整体知识地图见 [Java 后端框架图解](docs/java-backend-framework-map.html)。当前 v1 是带用户数据隔离的个人任务板后端，“团队/多人协作”是后续产品方向。
 
 ## 功能
 
@@ -247,15 +247,35 @@ team-task-board/
 - 经 Nginx 建立 WebSocket 后，创建任务实际收到 TASK_CREATED 推送。
 - Redis TTL 与任务写入后的缓存删除已验证。
 
+## 自动化测试
+
+运行全部 JUnit 测试：
+
+~~~powershell
+.\mvnw.cmd test
+~~~
+
+当前共 37 个测试通过：36 个隔离的 JUnit/Mockito 单元测试覆盖注册登录、任务校验与写后副作用、Token 规则、统计缓存、HTTP 鉴权、WebSocket 握手、按用户推送、退出断连和失败清理；另 1 个 `@SpringBootTest` 验证 Spring 上下文。上下文测试会连接本机 MySQL，因此先保持 Compose 中的 `mysql` 服务运行。
+
+在 `docker compose up -d` 后，可经 Nginx 执行真实链路冒烟脚本：
+
+~~~powershell
+pwsh -NoProfile -File .\scripts\smoke-test.ps1
+~~~
+
+脚本使用随机用户名创建两名测试用户，实际经过 `http://localhost:8088` 验证注册登录、400/401/404/409、任务归属隔离、统计写入后失效、三类 WebSocket 事件与退出后 Token 失效。脚本会清理测试任务，测试用户仍保留在本地数据库。
+
 ## 当前限制
 
 - 这是实习作品与学习项目，接口使用 HTTP 明文，正式部署必须使用 HTTPS/WSS。
 - WebSocket 浏览器示例通过查询参数传 Token，可能进入代理访问日志；生产可改为短期票据或安全 Cookie。
-- Token 固定 12 小时过期，尚未实现滑动续期、刷新 Token、验证码、登录限流和多设备管理。
+- Token 固定 12 小时过期，尚未实现滑动续期、刷新 Token、验证码、登录限流和多设备管理；登出会关闭当前 Token 的 WebSocket，自然过期的长连接要等断开后重新握手才会重新鉴权。
 - 本地数据库与 Redis 密码写在开发配置中，生产必须使用环境变量或密钥管理。
-- 尚未实现前端任务管理页面、项目/团队多成员权限、找回密码、审计日志与正式自动化测试套件。
+- 尚未实现前端任务管理页面、项目/团队多成员权限、找回密码和审计日志。
 - 未实现完整 Spring Security 过滤链，目前采用轻量 Redis Token + HandlerInterceptor，适合展示对认证流程的理解。
+- 自动化测试以单元测试和单机冒烟脚本为主，尚未加入 Testcontainers 隔离数据库测试与持续集成流水线；真实 SQL 归属隔离由冒烟脚本验证。
+- 数据库写入与 Redis 缓存删除不在同一事务内，缓存删除失败会返回 500 且数据库已提交；当前用 60 秒 TTL 限制陈旧时间，生产化方案见 [项目复盘](docs/project-review.md)。
 
 ## 简历描述参考
 
-> 独立开发团队任务板后端：基于 Java 21 / Spring Boot 实现用户注册登录与个人任务 CRUD，使用 BCrypt 与 Redis Token 完成认证，通过 user_id 约束实现数据隔离；使用 MySQL 持久化、Redis Hash 缓存统计并在写操作后主动失效；基于 WebSocket 实现按用户隔离的实时通知，使用 Nginx 反向代理并以 Docker Compose 编排应用、MySQL、Redis 与 Nginx。
+> 在 AI 辅助学习与代码评审下完成个人任务板后端：基于 Java 21 / Spring Boot / JdbcTemplate 实现 REST 任务 CRUD，使用 BCrypt、Redis Token 与 HandlerInterceptor 完成认证，通过 `id + user_id` 查询约束实现用户数据隔离；以 Redis Hash 实现 60 秒统计缓存并在写操作后主动失效，基于原生 WebSocket 推送用户级任务事件，使用 Nginx 统一代理并以 Docker Compose 编排四容器环境。补充 36 个 JUnit/Mockito 单元测试与可重复的端到端冒烟脚本，定位并修复超长任务标题绕过接口校验、落库触发 500 的边界缺陷。
