@@ -32,6 +32,7 @@ public class TaskController {
 
     private static final Set<String> ALLOWED_STATUSES =
             Set.of("TODO", "DOING", "DONE");
+    private static final int MAX_TITLE_LENGTH = 200;
 
     private final TaskRepository taskRepository;
     private final TaskStatsService taskStatsService;
@@ -108,6 +109,11 @@ public class TaskController {
             throw new IllegalArgumentException("任务标题不能为空");
         }
 
+        String title = request.getTitle().trim();
+        if (title.codePointCount(0, title.length()) > MAX_TITLE_LENGTH) {
+            throw new IllegalArgumentException("任务标题不能超过 200 个字符");
+        }
+
         String priority = request.getPriority();
         if (priority == null
                 || (!priority.equals("HIGH")
@@ -116,7 +122,6 @@ public class TaskController {
             throw new IllegalArgumentException("优先级只能是 HIGH、NORMAL 或 LOW");
         }
 
-        String title = request.getTitle().trim();
         Task task = taskRepository.save(userId, title, priority);
         taskStatsService.evict(userId);
         taskRealtimeNotifier.taskCreated(userId, task);
