@@ -261,6 +261,7 @@
     .message-sample .s { color: #ffd28c; }
     .status-banner { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; }
     .status-banner.wip { background: var(--amber-soft); color: #704509; border: 1px solid #f2d49e; }
+    .status-banner.done { background: var(--teal-soft); color: #05655d; border: 1px solid #9dd8d0; }
     .status-banner b { flex: 0 0 auto; }
 
     .topology { min-width: 900px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px; align-items: stretch; }
@@ -355,14 +356,15 @@
       <header class="hero">
         <div class="eyebrow">TEAM TASK BOARD · BACKEND MENTAL MODEL</div>
         <h2>从一行 Java，到一条完整的后端请求</h2>
-        <p>这张图把已经学过的 Java 基础、Spring Boot、REST、JdbcTemplate、MySQL、BCrypt、Redis、Token 鉴权、用户隔离和统计缓存串成一套整体框架，并把正在推进的 WebSocket 与后面的 Nginx、Docker、测试放进同一张路线图。</p>
+        <p>这张图把已经完成的 Java 基础、Spring Boot、REST、JdbcTemplate、MySQL、BCrypt、Redis、Token 鉴权、用户隔离、统计缓存、WebSocket、Nginx 与四容器部署串成一套整体框架，并给出继续投递和面试复习的路线。</p>
         <div class="chips">
           <span class="pill done">Java 基础</span>
           <span class="pill done">REST + MySQL</span>
           <span class="pill done">注册登录 + Redis Token</span>
           <span class="pill done">用户隔离 + 统计缓存</span>
-          <span class="pill wip">WebSocket：已开始，待联调</span>
-          <span class="pill next">Nginx / 应用容器 / 测试</span>
+          <span class="pill done">WebSocket：已联调</span>
+          <span class="pill done">Nginx + 四容器部署</span>
+          <span class="pill next">当前阶段：投递与面试复盘</span>
         </div>
         <div class="hero-tools">
           <button class="btn primary" id="expandAnswers" type="button">展开全部面试问答</button>
@@ -383,7 +385,7 @@
               </div>
               <div class="arch-arrow"><span><b>→</b>HTTP / WS</span></div>
               <div class="arch-col">
-                <div class="arch-box next"><strong>Nginx</strong><small>还没做。以后放在 80/443，把请求转发给 Spring Boot，并支持 WebSocket 升级。</small></div>
+                <div class="arch-box current"><strong>Nginx :8088</strong><small>已接入。转发 /api、/ws 与静态测试页到 app:8080，并支持 WebSocket Upgrade。</small></div>
               </div>
               <div class="arch-arrow"><span><b>→</b>反向代理</span></div>
               <div class="arch-col">
@@ -395,7 +397,7 @@
                     <div class="app-layer"><strong>Service</strong><small>业务规则<br>缓存 / 通知</small></div>
                     <div class="app-layer"><strong>Repository</strong><small>写 SQL<br>映射对象</small></div>
                   </div>
-                  <div class="app-notes"><span class="tag teal">Java 21</span><span class="tag teal">Spring Boot 4.2.1</span><span class="tag teal">JdbcTemplate</span><span class="tag amber">BCrypt</span><span class="tag purple">WebSocket（待联调）</span></div>
+                  <div class="app-notes"><span class="tag teal">Java 21</span><span class="tag teal">Spring Boot 4.2.1</span><span class="tag teal">JdbcTemplate</span><span class="tag amber">BCrypt</span><span class="tag purple">WebSocket 已联调</span></div>
                 </div>
               </div>
               <div class="arch-arrow"><span><b>→</b>读写 / 推送</span></div>
@@ -410,9 +412,9 @@
           </div>
           <div class="legend">
             <span><i style="background:#e6f6f3;border:1px solid #77bfb5"></i>已跑通</span>
-            <span><i style="background:#fff3dc;border:1px solid #e2b65f"></i>正在接入 / 待联调</span>
+            <span><i style="background:#e6f6f3;border:1px solid #77bfb5"></i>已完成 / 已联调</span>
             <span><i style="background:#f8fafc;border:1px dashed #9cadc2"></i>后续路线</span>
-            <span>Docker Compose 当前把 MySQL 和 Redis 跑在容器里；应用目前直接在本机 Maven 启动。</span>
+            <span>Docker Compose 已同时运行 app、MySQL、Redis、Nginx 四个容器；宿主机入口为 localhost:8088，应用 8080 仅在内部网络开放。</span>
           </div>
           <div class="callout warn"><strong>蓝图和当前代码有一个重要区别：</strong>README 的目标蓝图包含“项目、成员、项目内任务”；当前已经落地的是<strong>个人任务板</strong>：<code>tasks.user_id</code> 直接指向用户，还没有 <code>projects</code> 和 <code>project_members</code> 表。所以现有权限、统计、WebSocket 都按 <code>userId</code> 隔离。以后做多人协作，需要新增项目表和成员关系表，再把查询和推送范围从 <code>userId</code> 扩展到 <code>projectId</code>。</div>
         </div>
@@ -469,7 +471,7 @@
             <h4>项目目录树：初学者按这个顺序读</h4>
             <pre class="tree" id="projectTree">team-task-board/
 ├─ pom.xml                         Maven 依赖与插件
-├─ compose.yaml                   MySQL + Redis 容器
+├─ compose.yaml                   app + MySQL + Redis + Nginx
 ├─ src/main/resources/
 │  ├─ application.properties      端口、MySQL、Redis 配置
 │  └─ schema.sql                  启动时建表
@@ -477,7 +479,7 @@
    ├─ TeamTaskBoardApplication.java   程序入口
    ├─ config/
    │  ├─ WebConfig.java              REST 拦截器注册
-   │  └─ WebSocketConfig.java        WS 端点注册（待联调）
+   │  └─ WebSocketConfig.java        WS 端点注册（已验证）
    ├─ interceptor/
    │  └─ AuthInterceptor.java        REST Token 检查
    ├─ controller/
@@ -488,7 +490,7 @@
    ├─ model/                         Task / User / TaskStats / TaskEvent
    ├─ repository/                    数据访问和 SQL
    ├─ service/                       Token / 缓存 / 实时通知
-   └─ websocket/                     WS 鉴权与连接管理（待联调）</pre>
+   └─ websocket/                     WS 鉴权与连接管理（已验证）</pre>
           </div>
           <div class="card">
             <h4>每层典型的“该做 / 不该做”</h4>
@@ -514,7 +516,7 @@
               <tr><td><code>TaskStatsService</code></td><td>Redis 命中就读缓存，未命中查 MySQL 再写缓存</td><td>Cache Aside、Hash、TTL</td><td><code>StringRedisTemplate</code>、<code>TaskRepository</code></td></tr>
               <tr><td><code>TaskRepository</code></td><td>所有任务 SQL 都带 <code>user_id</code>，保证隔离</td><td><code>JdbcTemplate</code>、<code>PreparedStatement</code>、<code>RowMapper</code></td><td>MySQL <code>tasks</code> 表</td></tr>
               <tr><td><code>UserRepository</code></td><td>写用户、按用户名查登录账号、按 id 查公开用户</td><td><code>GeneratedKeyHolder</code>、<code>Optional</code></td><td>MySQL <code>users</code> 表</td></tr>
-              <tr><td><code>WebSocket*</code>（待联调）</td><td>握手鉴权、按用户存连接、推送任务事件</td><td><code>HandshakeInterceptor</code>、<code>TextWebSocketHandler</code>、<code>ConcurrentHashMap</code></td><td><code>TokenService</code>、<code>TaskController</code></td></tr>
+              <tr><td><code>WebSocket</code>（已联调）</td><td>握手鉴权、按用户存连接、推送任务事件</td><td><code>HandshakeInterceptor</code>、<code>TextWebSocketHandler</code>、<code>ConcurrentHashMap</code></td><td><code>TokenService</code>、<code>TaskController</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -974,7 +976,7 @@ return stats;</code></pre></div>
 
       <section id="realtime">
         <div class="section-head"><h3>08 WebSocket 实时通知：把“来问”变成“主动推”</h3><span>HTTP 与长连接的区别、握手鉴权、按用户广播</span></div>
-        <div class="status-banner wip"><b>当前阶段：正在联调</b><span>源码骨架已经写入，但新增 WebSocket 依赖的下载/编译上次被中断，尚未完成实际连接验证。因此下方代码用于理解整体设计，不能当作已跑通结果；验证成功后再把进度标为完成。</span></div>
+        <div class="status-banner done"><b>当前状态：已完成并联调</b><span>握手鉴权、按 userId 保存会话、创建/改状态/删除事件、退出登录断开连接均已实现。已通过 Nginx 在 ws://localhost:8088/ws/tasks 建立真实连接，创建任务后收到 TASK_CREATED；浏览器测试页为 /ws-test.html。</span></div>
         <div class="grid-2">
           <div class="card">
             <h4>HTTP 与 WebSocket 的关系</h4>
@@ -1004,7 +1006,7 @@ return stats;</code></pre></div>
 
         <div class="arch-scroll card mt-14" style="padding:18px">
           <div class="topology">
-            <div class="topo-box current"><strong>浏览器 / WS 客户端</strong><small>ws://localhost:8080/ws/tasks?token=UUID</small></div>
+            <div class="topo-box current"><strong>浏览器 / WS 客户端</strong><small>ws://localhost:8088/ws/tasks?token=UUID → Nginx → app:8080</small></div>
             <div class="topo-box current"><strong>HandshakeInterceptor</strong><small>解析 Token → 查 Redis → 写入 attributes；失败 401</small></div>
             <div class="topo-box current"><strong>WebSocketConfig</strong><small>把 /ws/tasks 绑定到 TaskWebSocketHandler</small></div>
             <div class="topo-box current"><strong>TaskWebSocketHandler</strong><small>Map&lt;userId, Set&lt;session&gt;&gt; 保存在线连接</small></div>
@@ -1058,22 +1060,21 @@ public class WebSocketAuthInterceptor
       </section>
 
       <section id="deploy">
-        <div class="section-head"><h3>09 Docker、Nginx 与部署：代码怎样变成可访问的服务</h3><span>当前已有什么、后面还要补什么</span></div>
+        <div class="section-head"><h3>09 Docker、Nginx 与部署：代码怎样变成可访问的服务</h3><span>四容器已运行，完整链路已实际验证</span></div>
         <div class="card">
           <h4>目标部署拓扑</h4>
           <div class="flow-scroll mt-14">
             <div class="topology">
               <div class="topo-box"><strong>浏览器 / 客户端</strong><small>访问 <code>http://服务器</code> 或 HTTPS；WS 也访问同一个域名。</small></div>
-              <div class="topo-box next"><strong>Nginx</strong><small>后续添加：80/443 入口；<code>/api</code> 转发 REST，<code>/ws</code> 转发 WebSocket 升级。</small></div>
-              <div class="topo-box next"><strong>app 容器</strong><small>后续添加 Dockerfile：JDK 21 运行 Spring Boot jar，容器内端口 8080。</small></div>
-              <div class="topo-box current"><strong>mysql 容器</strong><small>当前已有：3306，命名卷持久化 <code>/var/lib/mysql</code>。</small></div>
-              <div class="topo-box current"><strong>redis 容器</strong><small>当前已有：6379，AOF 持久化，命名卷保存 <code>/data</code>。</small></div>
+              <div class="topo-box current"><strong>Nginx 容器</strong><small>已运行：宿主机 8088 → 容器 80；<code>/api</code> 与 <code>/ws</code> 转发到 app:8080。</small></div>
+              <div class="topo-box current"><strong>app 容器</strong><small>已运行：JRE 21 + 本机 Maven 打好的 JAR，非 root 运行，仅在内部网络暴露 8080。</small></div>
+              <div class="topo-box current"><strong>mysql 容器</strong><small>已运行 healthy：3306，命名卷持久化 <code>/var/lib/mysql</code>。</small></div>
+              <div class="topo-box current"><strong>redis 容器</strong><small>已运行 healthy：6379，AOF 持久化，命名卷保存 <code>/data</code>。</small></div>
             </div>
           </div>
           <div class="legend">
-            <span><i style="background:#e6f6f3;border:1px solid #77bfb5"></i>已存在</span>
-            <span><i style="background:#f8fafc;border:1px dashed #9cadc2"></i>后续添加</span>
-            <span>同一 Docker 网络里，应用用服务名 <code>mysql:3306</code>、<code>redis:6379</code> 访问依赖，不再用 <code>localhost</code>。</span>
+            <span><i style="background:#e6f6f3;border:1px solid #77bfb5"></i>全部已跑通</span>
+            <span>同一 Docker 网络里，应用用服务名 <code>mysql:3306</code>、<code>redis:6379</code> 访问依赖；容器里的 localhost 只表示容器自己。</span>
           </div>
         </div>
 
@@ -1083,7 +1084,8 @@ public class WebSocketAuthInterceptor
             <div class="compose-map">
               <div class="service"><b>mysql <span>已配置</span></b><ul><li>镜像：<code>mysql:8.4</code></li><li>端口：<code>3306:3306</code></li><li>环境变量：库名、用户、密码</li><li>卷：数据库文件持久化</li><li>健康检查：<code>mysqladmin ping</code></li></ul></div>
               <div class="service"><b>redis <span>已配置</span></b><ul><li>镜像：<code>redis:7.4-alpine</code></li><li>端口：<code>6379:6379</code></li><li>命令：开启 AOF</li><li>卷：AOF 文件持久化</li><li>健康检查：<code>redis-cli ping</code></li></ul></div>
-              <div class="service"><b>app <span>后续添加</span></b><ul><li>由 Dockerfile 构建</li><li>依赖 mysql / redis 健康</li><li>环境变量覆盖数据库地址</li><li>映射或仅供 Nginx 访问</li><li>启动日志可 <code>docker compose logs</code> 查看</li></ul></div>
+              <div class="service"><b>app <span>已运行</span></b><ul><li>由 Dockerfile 构建</li><li>依赖 mysql / redis 健康</li><li>环境变量覆盖数据库地址</li><li>仅内部 expose 8080，不映射宿主机</li><li>启动日志可 <code>docker compose logs app</code> 查看</li></ul></div>
+              <div class="service"><b>nginx <span>已运行</span></b><ul><li>镜像：<code>nginx:stable-alpine</code></li><li>端口：<code>8088:80</code></li><li>挂载 <code>nginx/default.conf</code></li><li>依赖 app 启动</li><li>转发 HTTP 与 WebSocket Upgrade</li></ul></div>
             </div>
             <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>services:
   mysql:
@@ -1099,25 +1101,22 @@ volumes:
   taskboard_mysql_data:          # 命名卷，docker compose down 后仍保留</code></pre></div>
           </div>
           <div class="card">
-            <h4>后续两个部署文件的样子（现在先理解）</h4>
-            <p><strong>Dockerfile：</strong>把源码构建成 jar，再放进只有 JRE 的运行镜像。</p>
-            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code># 阶段 1：用 Maven + JDK 21 打包
-FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /app
-COPY pom.xml .
-COPY src ./src
-RUN mvn -q -DskipTests package
-
-# 阶段 2：只带 JRE 和 jar 运行
+            <h4>实际使用的 Dockerfile 与 Nginx 配置</h4>
+            <p><strong>Dockerfile：</strong>Docker Hub 下载大型 Maven 构建镜像不稳定，因此由 Windows 本机 Maven Wrapper 先打包 JAR，镜像只使用已下载的 JRE 21 运行。</p>
+            <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code># 运行阶段：使用本机 Maven 已打好的 JAR
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+COPY target/team-task-board-0.0.1-SNAPSHOT.jar app.jar
+USER 10001:0
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre></div>
-            <p class="mt-14"><strong>Nginx：</strong>把外部请求转到应用，每行都有明确目的。</p>
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+# 本机先执行
+.\mvnw.cmd "-Dmaven.test.skip=true" package</code></pre></div>
+            <p class="mt-14"><strong>Nginx：</strong>把 localhost:8088 的请求转到 app:8080，保留原始 Host 端口并正确转发 WebSocket Upgrade。</p>
             <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>location /api/ {
     proxy_pass http://app:8080;
-    proxy_set_header Host $host;
+    proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 }
 
@@ -1126,6 +1125,9 @@ location /ws/ {
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
+    proxy_set_header Host $http_host;
+    proxy_read_timeout 3600s;
+    proxy_buffering off;
 }</code></pre></div>
             <p class="small muted">WebSocket 的特殊点：HTTP 要升级为长连接，所以必须转发 <code>Upgrade</code> 与 <code>Connection</code> 头，并使用 HTTP/1.1。</p>
           </div>
@@ -1149,9 +1151,9 @@ location /ws/ {
               <tr><td>M0–M2 Java 与 REST</td><td><span class="pill done">已完成</span></td><td>能写类、方法、集合、异常和 HTTP 接口</td><td>后面所有框架代码都是这些语法组合</td></tr>
               <tr><td>M3 MySQL</td><td><span class="pill done">已完成</span></td><td>JdbcTemplate 持久化任务与用户表</td><td>鉴权需要用户，缓存需要数据源</td></tr>
               <tr><td>M4–M6 鉴权、隔离、缓存</td><td><span class="pill done">核心版完成</span></td><td>Token → userId → SQL 隔离 + 统计缓存</td><td>实时通知也要复用 Token 与 userId</td></tr>
-              <tr><td>M7 WebSocket</td><td><span class="pill wip">正在做</span></td><td>握手鉴权 + 按用户推送任务事件</td><td>Nginx 配好后才能验证经代理的 WebSocket</td></tr>
-              <tr><td>M8–M9 部署</td><td><span class="pill next">待开始</span></td><td>Nginx + Dockerfile + 完整 Compose</td><td>容器化后需要自动化测试与日志排错</td></tr>
-              <tr><td>M10 求职化</td><td><span class="pill next">待开始</span></td><td>自动化测试、接口文档、架构图、面试复盘</td><td>把“做过”变成能展示、能解释的成果</td></tr>
+              <tr><td>M7 WebSocket</td><td><span class="pill done">已完成</span></td><td>握手鉴权 + 按 userId 推送任务事件 + 退出断开</td><td>已经通过 Nginx 实际收到 TASK_CREATED</td></tr>
+              <tr><td>M8–M9 部署</td><td><span class="pill done">已完成</span></td><td>Nginx + Dockerfile + app/MySQL/Redis/Nginx 四容器</td><td>入口、日志、健康检查与内部服务名均已验证</td></tr>
+              <tr><td>M10 求职化</td><td><span class="pill wip">进行中</span></td><td>README、架构图、阶段提交已完成；继续补面试、算法和自动化测试</td><td>把“做过”变成能展示、能解释、能独立修改的成果</td></tr>
             </tbody>
           </table></div>
         </div>
@@ -1161,25 +1163,26 @@ location /ws/ {
         <div class="section-head"><h3>10 运行命令与排错：每一步检查什么</h3><span>命令可直接复制到 PowerShell</span></div>
         <div class="grid-2">
           <div class="card">
-            <h4>① 启动外部依赖与应用</h4>
+            <h4>① 打包并启动完整四容器环境</h4>
             <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
 
-docker compose up -d
+.\mvnw.cmd "-Dmaven.test.skip=true" package
+docker compose up -d --build
 docker compose ps
-docker compose exec redis redis-cli ping
-
-# 在第一个窗口保持运行；修改 Java 后 Ctrl+C 再重启
-.\mvnw.cmd spring-boot:run</code></pre></div>
-            <div class="output">MySQL、Redis 状态为 running / healthy
+docker compose logs --tail=80 app
+docker compose exec redis redis-cli ping</code></pre></div>
+            <div class="output">taskboard-app      Up
+taskboard-nginx    Up，0.0.0.0:8088→80
+taskboard-mysql    Up healthy
+taskboard-redis    Up healthy
 Redis 返回 PONG
-日志出现：Started TeamTaskBoardApplication
-Tomcat started on port 8080</div>
-            <p class="small muted">当前 Compose 只包含 mysql 和 redis；Spring Boot 直接在宿主机运行，所以配置里连接的是 <code>localhost</code>。</p>
+日志出现 Started TeamTaskBoardApplication in ... seconds</div>
+            <p class="small muted">当前 Compose 包含 app、nginx、mysql、redis；应用通过内部服务名访问依赖，外部统一入口是 <code>http://localhost:8088</code>。</p>
           </div>
           <div class="card">
             <h4>② 注册、登录并保存 Token</h4>
             <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>cd D:\workspace\就业\team-task-board
-$base = "http://localhost:8080"
+$base = "http://localhost:8088"
 
 # 新用户名只需注册一次；重复执行会得到预期的 409
 $regBody = '{"username":"map_user_01","password":"secret123"}'
@@ -1266,10 +1269,10 @@ TTL task:stats       → 1～60
         </div>
 
         <div class="card mt-14">
-          <h4>WebSocket 恢复联调后的最小检查</h4>
-          <p>登录成功后，在浏览器开发者工具 Console 执行；再运行上面的“创建任务”命令。连接打开后收到三类事件，就说明数据库写入 → 通知服务 → 当前用户会话这条链路通了。</p>
+          <h4>WebSocket 经 Nginx 已验证的最小检查</h4>
+          <p>登录成功后，也可以直接打开 <code>http://localhost:8088/ws-test.html</code> 粘贴 Token。下面的 Console 方式同样走 Nginx；创建、改状态或删除任务后收到事件，说明数据库写入 → 通知服务 → 当前用户会话这条链路已通过代理。</p>
           <div class="code-wrap"><button class="copy-btn" type="button">复制</button><pre><code>const token = "把登录返回的 token 粘贴到这里";
-const ws = new WebSocket(`ws://localhost:8080/ws/tasks?token=${encodeURIComponent(token)}`);
+const ws = new WebSocket(`ws://localhost:8088/ws/tasks?token=${encodeURIComponent(token)}`);
 ws.onopen = () =&gt; console.log("WS connected");
 ws.onmessage = (event) =&gt; console.log("收到：", JSON.parse(event.data));
 ws.onerror = (event) =&gt; console.error("WS error", event);
@@ -1299,7 +1302,7 @@ ws.onclose = (event) =&gt; console.log("WS closed", event.code, event.reason);
           </div>
           <div class="card">
             <h4>30 秒项目介绍骨架</h4>
-            <p>“这是一个基于 Spring Boot 的任务管理后端。用户先注册，密码经 BCrypt 哈希后存入 MySQL；登录成功后，服务生成随机 Token 写入 Redis，设置 12 小时过期。后续接口通过拦截器读取 Bearer Token，从 Redis 解析出 userId，并用 JdbcTemplate 在 SQL 中同时匹配任务 id 和 userId，避免访问他人数据。任务统计使用 Redis Hash 缓存 60 秒，任务新增、改状态、删除后主动删除缓存。我正在接入 WebSocket，让任务变更能实时推送给对应用户；后续会补 Nginx 反向代理、应用 Dockerfile、完整 Compose 和自动化测试。”</p>
+            <p>“这是一个基于 Spring Boot 的个人任务管理后端。用户注册后，密码经 BCrypt 哈希存入 MySQL；登录生成随机 Token 写入 Redis，12 小时过期。接口由拦截器读取 Bearer Token 得到 userId，Repository 的 SQL 同时匹配任务 id 和 userId，避免访问他人数据。任务统计使用 Redis Hash 缓存 60 秒，新增、改状态、删除后主动删除缓存。任务变化通过 WebSocket 只推送给所属用户的在线会话，退出登录会撤销 Token 并断开连接。项目用 Nginx 统一代理 HTTP 和 WebSocket，再由 Docker Compose 编排 app、MySQL、Redis、Nginx；全链路已实际运行验证。当前重点是补自动化测试、打磨面试表达并投递。”</p>
             <div class="callout"><strong>面试回答顺序：</strong>先说解决什么问题 → 再说整体架构 → 选一条真实请求讲透 → 补充安全与一致性取舍 → 最后说不足和下一步。不要一上来只背注解。</div>
           </div>
         </div>
@@ -1367,7 +1370,7 @@ ws.onclose = (event) =&gt; console.log("WS closed", event.code, event.reason);
 
           <details class="qa">
             <summary>现在离“真正可投递的团队项目”还差哪些关键能力？</summary>
-            <div class="answer"><p>当前核心后端链路已经能展示，但 README 的“多人项目”还需要 <code>projects</code>、<code>project_members</code>、<code>tasks.project_id</code> 和成员授权 SQL；跨多张表的写操作要考虑事务；实时推送要从按 userId 扩展到项目成员；此外还要完成 WebSocket 联调、Nginx、应用 Dockerfile、完整 Compose、自动化测试、日志与接口文档。</p></div>
+            <div class="answer"><p>当前完成的是可展示的<strong>个人任务板</strong>：认证、隔离、缓存、实时推送、Nginx、四容器部署与 README 已完成，并有一次 Maven 上下文测试和实际全链路联调。距离更强的团队协作项目，还需要 <code>projects</code>、<code>project_members</code>、<code>tasks.project_id</code>、成员角色授权和跨表事务；工程化上还应增加接口自动化测试、HTTPS/WSS、登录限流、Token 续期、日志脱敏、远程仓库与在线演示。现阶段最优先的是投递、复盘项目、练算法/SQL/Java 基础，根据面邀反馈决定继续加功能还是补测试。</p></div>
           </details>
         </div>
 
@@ -1428,11 +1431,11 @@ ws.onclose = (event) =&gt; console.log("WS closed", event.code, event.reason);
         },
         deploy: {
           num: '07', cls: 'b-deploy', title: 'Docker 与部署', sub: 'Compose · Nginx · 容器',
-          leaves: ['mysql:8.4 容器', 'redis:7.4 容器', '命名卷', '健康检查', 'Nginx 反代', 'Dockerfile（待做）'],
+          leaves: ['app / mysql / redis / nginx', '命名卷与健康检查', 'Nginx 8088 反代', 'HTTP + WebSocket 转发', 'JRE 21 运行镜像', 'Docker Compose 编排'],
           goal: '把应用和依赖按一致配置运行起来，并通过统一入口对外提供 REST 和 WebSocket。',
-          where: '最外层运行环境。当前已容器化 MySQL、Redis；Nginx、应用镜像和完整 Compose 是后续阶段。',
-          syntax: 'services、image、ports、environment、volumes、healthcheck；Dockerfile 多阶段构建；proxy_pass、Upgrade / Connection 头',
-          files: 'compose.yaml、后续 Dockerfile / nginx.conf / 完整 compose.yaml',
+          where: '最外层运行环境。四容器均已运行：Nginx 8088 对外，app 只在内部 8080，app 通过服务名访问 MySQL 和 Redis。',
+          syntax: 'services、build、ports、expose、environment、volumes、healthcheck、depends_on；Dockerfile；proxy_pass、Upgrade / Connection 头',
+          files: 'compose.yaml、Dockerfile、.dockerignore、nginx/default.conf',
           anchor: '#deploy'
         },
         spring: {
@@ -1457,7 +1460,7 @@ ws.onclose = (event) =&gt; console.log("WS closed", event.code, event.reason);
           num: '06', cls: 'b-ws', title: 'WebSocket 实时通知', sub: '握手鉴权 · 会话表 · 事件',
           leaves: ['/ws/tasks 握手', 'HandshakeInterceptor', 'TextWebSocketHandler', 'userId → sessions', 'TaskEvent JSON', 'logout 断开'],
           goal: '任务创建、状态变化或删除后，服务端主动把事件推给该用户当前打开的页面。',
-          where: '与 REST 并行。REST 负责修改数据，修改成功后 TaskRealtimeNotifier 找到 WebSocket 会话推送；当前仍在联调。',
+          where: '与 REST 并行。REST 修改成功后由 TaskRealtimeNotifier 找到当前 userId 的 WebSocket 会话推送；已通过 Nginx 实际验证。',
           syntax: '@EnableWebSocket、WebSocketConfigurer、HandshakeInterceptor、TextWebSocketHandler、ConcurrentHashMap、synchronized、ObjectMapper.writeValueAsString',
           files: 'WebSocketConfig、WebSocketAuthInterceptor、TaskWebSocketHandler、TaskRealtimeNotifier、TaskEvent',
           anchor: '#realtime'
@@ -1466,9 +1469,9 @@ ws.onclose = (event) =&gt; console.log("WS closed", event.code, event.reason);
           num: '08', cls: 'b-eng', title: '测试、文档与求职', sub: '可验证 · 可展示 · 可解释',
           leaves: ['Maven 编译 / 测试', 'API 冒烟脚本', 'README / 架构图', 'AI 使用记录', '面试追问', 'Git 分阶段提交'],
           goal: '用可重复的验证证明功能可靠，把工程决策讲清楚，让项目从练习代码变成作品。',
-          where: '贯穿全程。当前先修通并验证 WebSocket，再做自动化测试、部署文档和面试化复盘。',
+          where: '贯穿全程。四容器和全链路已验证，README 与 Git 已整理；当前重点转为项目复盘、算法/SQL/Java 基础、自动化测试和投递。',
           syntax: 'Maven test/package、JUnit 5、PowerShell / JS 冒烟测试、Git commit、Markdown 文档、接口状态码断言',
-          files: 'README.md、docs/learning-notes.html、docs/java-backend-framework-map.html、src/test/*、后续 scripts/*',
+          files: 'README.md、docs/learning-notes.html、docs/java-backend-framework-map.html、ws-test.html、src/test/*',
           anchor: '#review'
         }
       };
